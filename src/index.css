@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-navy: #242F41;
+  --color-navy-deep: #1B2432;
+  --color-grey-surface: #E2E6E8;
+  --color-grey-tint: #F5F6F7;
+  --color-copper: #BE9A87;
+  --color-copper-hover: #B18A75;
+  --color-violet: #8E7FBA;
+  --color-violet-ink: #5D4F8A;
+  --color-link: #3F6B80;
+  --color-link-light: #5B879D;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 17.5px;
+    line-height: 1.55;
+    color: #242F41;
+    background-color: #FFFFFF;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: #FFFFFF;
+    color: #242F41;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    color: inherit;
+    text-wrap: balance;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #5B879D;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 16mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html {
+    font-size: 10pt !important;
+    line-height: 1.45 !important;
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: economy;
+    print-color-adjust: economy;
+  }
+
+  /* Remove global navigation, site footer, skip links, and modals while preserving inner article headers/footers */
+  #root > div > header,
+  #root > div > footer,
+  nav,
+  a[href="#main-content"],
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  /* Remove fixed watermark logo and hero geometric background motifs */
+  .pointer-events-none[aria-hidden="true"],
+  img[src*="image_1266a270.png"] {
+    display: none !important;
+  }
+
+  /* Remove interactive-only controls, filter bars, button-styled CTAs, placeholders, and non-printable enquiry forms */
+  button,
+  [role="group"][aria-label*="Filter"],
+  [role="tablist"],
+  main a[class*="bg-[#BE9A87]"],
+  main a[class*="px-5"][class*="py-3"],
+  #programme-enquiry,
+  [role="img"][aria-label*="placeholder"],
+  main a svg {
+    display: none !important;
+  }
+
+  td:first-child button {
+    display: inline !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #111827 !important;
+    text-align: left !important;
+    text-decoration: none !important;
+  }
+
+  /* Normalize layout wrappers and eliminate clipping or oversized vertical padding */
+  main {
+    position: static !important;
+    z-index: auto !important;
+  }
+
+  section,
+  .overflow-x-auto {
+    overflow: visible !important;
+    clip-path: none !important;
+  }
+
+  section {
+    border-color: #CBD5E1 !important;
+  }
+
+  [class*="max-w-[1200px]"] {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 8pt !important;
+    padding-bottom: 8pt !important;
+  }
+
+  /* Strip dark navy and tinted backgrounds to crisp white ink-saving surfaces */
+  [class*="bg-[#242F41]"],
+  [class*="bg-[#1B2432]"],
+  [class*="bg-[#F5F6F7]"],
+  [class*="bg-[#E2E6E8]"] {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border-color: #CBD5E1 !important;
+  }
+
+  [class*="bg-[#242F41]"] *,
+  [class*="bg-[#1B2432]"] *,
+  [class*="text-white"] {
+    color: #111827 !important;
+    border-color: #CBD5E1 !important;
+  }
+
+  [class*="text-[#242F41]/"] {
+    color: #334155 !important;
+  }
+
+  [class*="text-[#5D4F8A]"],
+  [class*="text-[#3F6B80]"],
+  [class*="text-[#BE9A87]"] {
+    color: #242F41 !important;
+  }
+
+  /* Typography scale for print */
+  h1, h2, h3, h4 {
+    color: #111827 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h1 {
+    font-size: 20pt !important;
+    line-height: 1.2 !important;
+  }
+
+  h2 {
+    font-size: 14pt !important;
+    line-height: 1.25 !important;
+  }
+
+  h3 {
+    font-size: 11.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  p, li, dd {
+    orphans: 3;
+    widows: 3;
+  }
+
+  a {
+    color: #111827 !important;
+    text-decoration: none !important;
+  }
+
+  /* Clean print tables (Programme Catalogue, Delivery Breakdown, Leadership Team) */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 9.5pt !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  th, td {
+    white-space: normal !important;
+    width: auto !important;
+    padding: 6pt 6pt !important;
+    vertical-align: top !important;
+    color: #111827 !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+  }
+
+  th {
+    font-weight: 700 !important;
+    border-bottom: 1.5px solid #242F41 !important;
+  }
+
+  /* Hide screen-only 5th action column ("Specification -> View") in 5-column Programme Catalogue */
+  table th:nth-child(5),
+  table td:nth-child(5) {
+    display: none !important;
+  }
+
+  /* Keep advisory rows, cards, table rows, and articles intact across page breaks */
+  tr,
+  article,
+  aside,
+  dl > div,
+  .divide-y > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
