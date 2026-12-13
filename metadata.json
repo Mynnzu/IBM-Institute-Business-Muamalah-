@@ -2,5 +2,7 @@
   "name": "Institute of Business Mu'amalah",
   "description": "Design prototype for the Institute of Business Mu'amalah, a Malaysian research, training and advisory institute integrating quality standards with Mu'amalah principles.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

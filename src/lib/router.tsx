@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useContentStore } from './contentStore';
 import { resolveRoute, type ParsedRoute } from './filters';
+import type { SiteIdentityConfig } from './mediaLinks';
+import { buildDynamicPageTitle } from './siteIdentityUtils';
 
 interface RouterContextValue {
   pathname: string;
@@ -10,15 +13,16 @@ interface RouterContextValue {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
-function updateDocumentMeta(route: ParsedRoute) {
-  document.title = route.meta.title;
+function updateDocumentMeta(route: ParsedRoute, siteIdentity: SiteIdentityConfig) {
+  const dynamicTitle = buildDynamicPageTitle(route.page, siteIdentity);
+  document.title = dynamicTitle;
   const descriptionTag = document.querySelector('meta[name="description"]');
   if (descriptionTag) {
     descriptionTag.setAttribute('content', route.meta.description);
   }
   const ogTitle = document.querySelector('meta[property="og:title"]');
   if (ogTitle) {
-    ogTitle.setAttribute('content', route.meta.title);
+    ogTitle.setAttribute('content', dynamicTitle);
   }
   const ogDescription = document.querySelector('meta[property="og:description"]');
   if (ogDescription) {
@@ -27,13 +31,14 @@ function updateDocumentMeta(route: ParsedRoute) {
 }
 
 export function RouterProvider({ children }: { children: React.ReactNode }) {
+  const { siteIdentity } = useContentStore();
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
   const [search, setSearch] = useState<string>(() => window.location.search || '');
   const route = resolveRoute(pathname);
 
   useEffect(() => {
-    updateDocumentMeta(route);
-  }, [route]);
+    updateDocumentMeta(route, siteIdentity);
+  }, [route, siteIdentity]);
 
   useEffect(() => {
     const handlePopState = () => {

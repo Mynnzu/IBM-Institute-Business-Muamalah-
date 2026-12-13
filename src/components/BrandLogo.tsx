@@ -2,71 +2,68 @@ interface BrandLogoProps {
   className?: string;
 }
 
-export function BrandLogo({ className = 'h-9 w-9 sm:h-10 sm:w-10' }: BrandLogoProps) {
+export function BrandLogo({ className = 'h-9 w-9' }: BrandLogoProps) {
   return (
     <svg
-      viewBox="0 0 64 64"
+      viewBox="0 0 120 120"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={className}
     >
-      {/* White octagonal field behind the interlocking star */}
+      {/* Crisp white eight-pointed institutional frame */}
       <polygon
-        points="23.7,12 40.3,12 52,23.7 52,40.3 40.3,52 23.7,52 12,40.3 12,23.7"
+        points="60,7.7 75.3,23 97,23 97,44.7 112.3,60 97,75.3 97,97 75.3,97 60,112.3 44.7,97 23,97 23,75.3 7.7,60 23,44.7 23,23 44.7,23"
         fill="#FFFFFF"
       />
-
-      {/* Copper rotated square (45 deg) forming the secondary star points */}
+      {/* Refined muted gold rotated square */}
       <rect
-        x="12"
-        y="12"
-        width="40"
-        height="40"
-        rx="1"
-        stroke="#BE9A87"
-        strokeWidth="2.6"
-        transform="rotate(45 32 32)"
+        x="23"
+        y="23"
+        width="74"
+        height="74"
+        stroke="#8A6D1D"
+        strokeWidth="3.6"
+        strokeLinejoin="miter"
+        transform="rotate(45 60 60)"
       />
-
-      {/* Navy primary square forming the architectural octagram frame */}
+      {/* Classic navy orthogonal square */}
       <rect
-        x="12"
-        y="12"
-        width="40"
-        height="40"
-        rx="1"
-        fill="#FFFFFF"
+        x="23"
+        y="23"
+        width="74"
+        height="74"
         stroke="#242F41"
-        strokeWidth="2.6"
+        strokeWidth="3.6"
+        strokeLinejoin="miter"
       />
-
-      {/* Inner slate-blue hairline octagon framing the central monogram */}
+      {/* Inner octagonal core */}
       <polygon
-        points="25.5,16.4 38.5,16.4 47.6,25.5 47.6,38.5 38.5,47.6 25.5,47.6 16.4,38.5 16.4,25.5"
-        stroke="#3F6B80"
-        strokeOpacity="0.38"
-        strokeWidth="1.1"
+        points="44.7,24.8 75.3,24.8 95.2,44.7 95.2,75.3 75.3,95.2 44.7,95.2 24.8,75.3 24.8,44.7"
+        fill="#FFFFFF"
+      />
+      <polygon
+        points="46.8,29.5 73.2,29.5 90.5,46.8 90.5,73.2 73.2,90.5 46.8,90.5 29.5,73.2 29.5,46.8"
+        stroke="#242F41"
+        strokeOpacity="0.22"
+        strokeWidth="1.4"
+        strokeLinejoin="miter"
       />
 
-      {/* Copper cardinal geometric ticks */}
-      <line x1="32" y1="12" x2="32" y2="15.2" stroke="#BE9A87" strokeWidth="1.6" />
-      <line x1="32" y1="48.8" x2="32" y2="52" stroke="#BE9A87" strokeWidth="1.6" />
-
-      {/* Precision-drawn architectural IBM monogram centered at (32, 32) */}
-      <g stroke="#242F41" strokeWidth="2.15" strokeLinecap="square" strokeLinejoin="miter">
+      {/* Clean architectural InQ monogram */}
+      <g stroke="#242F41" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
         {/* Letter I */}
-        <line x1="19.2" y1="25.8" x2="23.6" y2="25.8" />
-        <line x1="21.4" y1="25.8" x2="21.4" y2="38.2" />
-        <line x1="19.2" y1="38.2" x2="23.6" y2="38.2" />
+        <line x1="36.5" y1="50" x2="43.5" y2="50" />
+        <line x1="40" y1="50" x2="40" y2="70" />
+        <line x1="36.5" y1="70" x2="43.5" y2="70" />
 
-        {/* Letter B */}
-        <path d="M26.8 25.8 V38.2" />
-        <path d="M26.8 25.8 H31.2 C33.0 25.8 33.9 27.1 33.9 28.8 C33.9 30.5 33.0 31.8 31.1 31.8 H26.8" />
-        <path d="M26.8 31.8 H31.6 C33.6 31.8 34.4 33.2 34.4 35.0 C34.4 36.8 33.5 38.2 31.5 38.2 H26.8" />
+        {/* Letter n */}
+        <line x1="50" y1="55.5" x2="50" y2="70" />
+        <path d="M50 59.5 C50 56 59 56 59 60 V70" />
 
-        {/* Letter M */}
-        <path d="M37.4 38.2 V25.8 L41.1 32.6 L44.8 25.8 V38.2" />
+        {/* Letter Q with muted gold tail */}
+        <circle cx="74" cy="59.5" r="9.2" />
+        <line x1="76" y1="63" x2="84.5" y2="71.5" stroke="#8A6D1D" strokeWidth="3.8" />
       </g>
     </svg>
   );

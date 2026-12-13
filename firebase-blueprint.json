@@ -1,0 +1,572 @@
+{
+  "entities": {
+    "SiteIdentity": {
+      "title": "SiteIdentity",
+      "description": "Editable InQ organisational identity, RFP Section 12 pre-launch settings, contact details, and connected platform links.",
+      "type": "object",
+      "properties": {
+        "parentMark": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "workingName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "descriptor": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "workingIdentityNotice": { "type": "string", "maxLength": 240 },
+        "separationStatement": { "type": "string", "maxLength": 280 },
+        "showIndividualLeader": { "type": "boolean" },
+        "contactPerson": { "type": "string", "maxLength": 120 },
+        "contactRole": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 160 },
+        "googleMapsUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "whatsappNumber": { "type": "string", "maxLength": 60 },
+        "whatsappUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "linkedinUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "youtubeUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "youtubePlaylistId": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "moodleUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "googleClassroomUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "parentMark",
+        "workingName",
+        "fullName",
+        "tagline",
+        "descriptor",
+        "showIndividualLeader",
+        "contactPerson",
+        "contactRole",
+        "location",
+        "email",
+        "phone",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Programme": {
+      "title": "Programme",
+      "description": "Proposed training programme across Categories A-E with optional Phase 2 indicative fee and accreditation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "categoryCode": { "type": "string", "enum": ["A", "B", "C", "D", "E"] },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "deliveryFormat": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "duration": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetAudience": { "type": "string", "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "indicativeTopics": { "type": "array", "description": "Max 20 syllabus topics" },
+        "platformRoute": { "type": "string", "enum": ["Moodle", "Google Classroom", "Blended / In-person"] },
+        "statusNote": { "type": "string", "maxLength": 240 },
+        "feeMyr": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "accreditationStatus": { "type": "string", "maxLength": 140 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "title",
+        "categoryCode",
+        "categoryLabel",
+        "deliveryFormat",
+        "duration",
+        "targetAudience",
+        "summary",
+        "indicativeTopics",
+        "platformRoute",
+        "statusNote",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Upcoming seminar or workshop information card with optional Phase 2 seat capacity and fee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeTitle": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "dateTime": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "targetAudience": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "programmeDetails": { "type": "string", "minLength": 2, "maxLength": 1200 },
+        "registrationLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "seatCapacity": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "feeMyr": { "type": "number", "minimum": 0, "maximum": 50000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "programmeTitle",
+        "dateTime",
+        "venue",
+        "targetAudience",
+        "programmeDetails",
+        "registrationLabel",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "KnowledgeItem": {
+      "title": "KnowledgeItem",
+      "description": "Publication, policy brief, report, or YouTube seminar video in the Knowledge Hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["Publication", "Policy Brief", "Report", "Video"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 1200 },
+        "readTimeOrDuration": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "youtubeUrl": { "type": "string", "maxLength": 500, "pattern": "^(https?://.*)?$" },
+        "contentParagraphs": { "type": "array", "description": "Max 20 paragraphs" },
+        "linkedinShareText": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "topic",
+        "date",
+        "author",
+        "summary",
+        "readTimeOrDuration",
+        "linkedinShareText",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AudienceOption": {
+      "title": "AudienceOption",
+      "description": "Editable audience representation button and recommended service plate mapping.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "suggestedPlateIndices": { "type": "array", "description": "Subset of [0, 1, 2], max 3" },
+        "defaultServiceInterest": {
+          "type": "string",
+          "enum": [
+            "Training Programme",
+            "Research Collaboration",
+            "Institutional Advisory",
+            "Event Registration / Enquiry",
+            "Other"
+          ]
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "label",
+        "suggestedPlateIndices",
+        "defaultServiceInterest",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Institutional enquiry submitted through the website form (contains PII; readable only by admins).",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "nameAndDesignation": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "organisation": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "audienceType": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "contactNumber": { "type": "string", "minLength": 5, "maxLength": 60 },
+        "serviceInterest": {
+          "type": "string",
+          "enum": [
+            "Training Programme",
+            "Research Collaboration",
+            "Institutional Advisory",
+            "Event Registration / Enquiry",
+            "Other"
+          ]
+        },
+        "expectedParticipants": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "in_review", "responded", "archived"] },
+        "internalNotes": { "type": "string", "maxLength": 1500 },
+        "emailNotificationSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "nameAndDesignation",
+        "organisation",
+        "audienceType",
+        "email",
+        "contactNumber",
+        "serviceInterest",
+        "expectedParticipants",
+        "message",
+        "status",
+        "internalNotes",
+        "emailNotificationSent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorised administrator record granting Admin Portal and Enquiry Inbox access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "HandoverConfig": {
+      "title": "HandoverConfig",
+      "description": "Admin-only commercial handover pack covering RFP Sections 5.2, 6, 8, and 10 (domain, hosting, SSL, external account governance, and ownership declarations).",
+      "type": "object",
+      "properties": {
+        "domainName": { "type": "string", "maxLength": 160 },
+        "domainRegistrar": { "type": "string", "maxLength": 160 },
+        "domainRenewalDate": { "type": "string", "maxLength": 60 },
+        "hostingProvider": { "type": "string", "maxLength": 160 },
+        "sslStatus": { "type": "string", "enum": ["active", "pending_dns", "not_configured"] },
+        "annualRenewalFeeMyr": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "backupSchedule": { "type": "string", "maxLength": 200 },
+        "securityArrangements": { "type": "string", "maxLength": 400 },
+        "moodleHostingMode": { "type": "string", "enum": ["external", "same_server"] },
+        "moodleAdminOwner": { "type": "string", "maxLength": 120 },
+        "moodleCostNote": { "type": "string", "maxLength": 240 },
+        "moodleHandoverStatus": { "type": "string", "enum": ["pending", "configured", "handed_over"] },
+        "classroomAdminOwner": { "type": "string", "maxLength": 120 },
+        "classroomCostNote": { "type": "string", "maxLength": 240 },
+        "classroomHandoverStatus": { "type": "string", "enum": ["pending", "configured", "handed_over"] },
+        "youtubeAdminOwner": { "type": "string", "maxLength": 120 },
+        "youtubeCostNote": { "type": "string", "maxLength": 240 },
+        "youtubeHandoverStatus": { "type": "string", "enum": ["pending", "configured", "handed_over"] },
+        "linkedinAdminOwner": { "type": "string", "maxLength": 120 },
+        "linkedinCostNote": { "type": "string", "maxLength": 240 },
+        "linkedinHandoverStatus": { "type": "string", "enum": ["pending", "configured", "handed_over"] },
+        "confirmDomainOwnership": { "type": "boolean" },
+        "confirmContentOwnership": { "type": "boolean" },
+        "confirmAdminAccessHandover": { "type": "boolean" },
+        "confirmRenewalFeesDisclosed": { "type": "boolean" },
+        "confirmSelfEditableProgrammes": { "type": "boolean" },
+        "confirmNoCompulsoryMaintenance": { "type": "boolean" },
+        "confirmBackupAndSecurity": { "type": "boolean" },
+        "quotationReference": { "type": "string", "maxLength": 100 },
+        "supplierName": { "type": "string", "maxLength": 160 },
+        "handoverNotes": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "domainName",
+        "domainRegistrar",
+        "domainRenewalDate",
+        "hostingProvider",
+        "sslStatus",
+        "annualRenewalFeeMyr",
+        "backupSchedule",
+        "securityArrangements",
+        "moodleHostingMode",
+        "moodleAdminOwner",
+        "moodleCostNote",
+        "moodleHandoverStatus",
+        "classroomAdminOwner",
+        "classroomCostNote",
+        "classroomHandoverStatus",
+        "youtubeAdminOwner",
+        "youtubeCostNote",
+        "youtubeHandoverStatus",
+        "linkedinAdminOwner",
+        "linkedinCostNote",
+        "linkedinHandoverStatus",
+        "confirmDomainOwnership",
+        "confirmContentOwnership",
+        "confirmAdminAccessHandover",
+        "confirmRenewalFeesDisclosed",
+        "confirmSelfEditableProgrammes",
+        "confirmNoCompulsoryMaintenance",
+        "confirmBackupAndSecurity",
+        "quotationReference",
+        "supplierName",
+        "handoverNotes",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Phase2Settings": {
+      "title": "Phase2Settings",
+      "description": "Publicly readable Phase 2 module feature flags (RFP Section 13: Event Booking, Paid Enrolment, Certificate Verification); admin-only writes.",
+      "type": "object",
+      "properties": {
+        "enableEventBooking": { "type": "boolean" },
+        "enablePaidEnrolment": { "type": "boolean" },
+        "enableCertificateVerification": { "type": "boolean" },
+        "billingCurrency": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "invoicePrefix": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "bankTransferInstructions": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "enableEventBooking",
+        "enablePaidEnrolment",
+        "enableCertificateVerification",
+        "billingCurrency",
+        "invoicePrefix",
+        "bankTransferInstructions",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "EventBooking": {
+      "title": "EventBooking",
+      "description": "Phase 2 seminar seat reservation dropbox (contains PII; public create-only, admin-only read/triage).",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventTitle": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "eventDateTime": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "attendeeName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "organisation": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "contactNumber": { "type": "string", "minLength": 5, "maxLength": 60 },
+        "seats": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "dietaryOrNotes": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "waitlisted", "cancelled"] },
+        "internalNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "eventId",
+        "eventTitle",
+        "eventDateTime",
+        "attendeeName",
+        "organisation",
+        "email",
+        "contactNumber",
+        "seats",
+        "dietaryOrNotes",
+        "status",
+        "internalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseEnrolment": {
+      "title": "CourseEnrolment",
+      "description": "Phase 2 paid course enrolment and invoice/HRD Corp order dropbox (contains PII; no card details; public create-only, admin-only read/triage).",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "programmeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeTitle": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "participantName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "organisation": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "contactNumber": { "type": "string", "minLength": 5, "maxLength": 60 },
+        "participants": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "unitFeeMyr": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "totalAmountMyr": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "paymentMethod": { "type": "string", "enum": ["corporate_invoice", "hrd_corp", "fpx_card_request"] },
+        "billingNotes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending_payment", "confirmed", "completed", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "invoiced", "paid", "refunded"] },
+        "internalNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "programmeId",
+        "programmeTitle",
+        "participantName",
+        "organisation",
+        "email",
+        "contactNumber",
+        "participants",
+        "unitFeeMyr",
+        "totalAmountMyr",
+        "paymentMethod",
+        "billingNotes",
+        "status",
+        "paymentStatus",
+        "internalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Phase 2 formal completion or approved accreditation certificate; public exact-ID lookup only (no public list), admin-only issuance and revocation.",
+      "type": "object",
+      "properties": {
+        "certificateId": { "type": "string", "minLength": 15, "maxLength": 24, "pattern": "^INQ-CERT-[0-9]{4}-[A-Z0-9]{4,8}$" },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "organisation": { "type": "string", "maxLength": 180 },
+        "programmeTitle": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "completionDate": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "issuedDate": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "accreditationNote": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "signatoryName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "signatoryRole": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["valid", "revoked"] },
+        "issuedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "certificateId",
+        "recipientName",
+        "organisation",
+        "programmeTitle",
+        "categoryLabel",
+        "completionDate",
+        "issuedDate",
+        "accreditationNote",
+        "signatoryName",
+        "signatoryRole",
+        "status",
+        "issuedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Interactive newsletter subscriber record (contains PII; public write-only dropbox, admin-only read, status update, export, and delete).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "organisation": { "type": "string", "maxLength": 180 },
+        "sector": {
+          "type": "string",
+          "enum": [
+            "Corporate & Islamic Finance",
+            "University & Academic",
+            "Government & Regulator",
+            "NGO & Waqf Institution",
+            "Community & Professional"
+          ]
+        },
+        "preferredTopics": { "type": "array", "description": "Max 8 selected topic interests" },
+        "sourceIssueId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["subscribed", "unsubscribed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "email",
+        "organisation",
+        "sector",
+        "preferredTopics",
+        "sourceIssueId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterFeedback": {
+      "title": "NewsletterFeedback",
+      "description": "Anonymous interactive newsletter poll vote, quiz score, and optional topic suggestion (public create-only, admin-only read and delete).",
+      "type": "object",
+      "properties": {
+        "issueId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pollId": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "selectedOptionId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sector": { "type": "string", "maxLength": 100 },
+        "quizScore": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "quizTotal": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "feedbackNote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "issueId",
+        "pollId",
+        "selectedOptionId",
+        "sector",
+        "quizScore",
+        "quizTotal",
+        "feedbackNote",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteIdentity" },
+      "description": "Publicly readable site identity and pre-launch configuration (document ID 'identity'); admin-only writes."
+    },
+    "/programmes/{programmeId}": {
+      "schema": { "$ref": "#/entities/Programme" },
+      "description": "Publicly readable proposed training programmes; admin-only writes."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Publicly readable upcoming seminar and workshop cards; admin-only writes."
+    },
+    "/knowledgeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/KnowledgeItem" },
+      "description": "Publicly readable Knowledge Hub publications, reports, policy briefs, and YouTube seminar videos; admin-only writes."
+    },
+    "/audienceOptions/{audienceId}": {
+      "schema": { "$ref": "#/entities/AudienceOption" },
+      "description": "Publicly readable audience selector buttons and recommended plate mappings; admin-only writes."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Write-only public institutional enquiry dropbox with PII; readable, updatable, and deletable exclusively by verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role membership lookup; signed-in user may get only their own document, only admins may manage."
+    },
+    "/handoverConfig/{docId}": {
+      "schema": { "$ref": "#/entities/HandoverConfig" },
+      "description": "Strictly admin-only commercial handover pack (document ID 'commercial') covering domain, hosting, SSL, external platforms, and Section 10 confirmations."
+    },
+    "/phase2Settings/{docId}": {
+      "schema": { "$ref": "#/entities/Phase2Settings" },
+      "description": "Publicly readable Phase 2 module toggles (document ID 'modules'); admin-only writes."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/EventBooking" },
+      "description": "Write-only public event seat booking dropbox with PII; readable, updatable, and deletable exclusively by verified admins."
+    },
+    "/enrolments/{enrolmentId}": {
+      "schema": { "$ref": "#/entities/CourseEnrolment" },
+      "description": "Write-only public paid course enrolment dropbox with PII; readable, updatable, and deletable exclusively by verified admins."
+    },
+    "/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Issued completion/approved certificates; public exact-ID lookup only (never list), admin-only listing, issuance, and revocation."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Write-only public interactive newsletter subscription dropbox with PII; readable, updatable, exportable, and deletable exclusively by verified admins."
+    },
+    "/newsletterFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/NewsletterFeedback" },
+      "description": "Write-only public interactive newsletter poll vote and feedback dropbox; readable and deletable exclusively by verified admins."
+    }
+  }
+}

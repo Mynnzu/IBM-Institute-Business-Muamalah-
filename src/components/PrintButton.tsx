@@ -10,9 +10,9 @@ export function PrintButton({ label = 'Print specification', className = '' }: P
     <button
       type="button"
       onClick={() => window.print()}
-      className={`inline-flex items-center gap-2 border border-[#242F41]/30 hover:border-[#242F41] bg-white hover:bg-[#F5F6F7] text-[#242F41] font-medium text-sm px-4 py-2.5 rounded-[4px] transition-colors duration-150 whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-2 border border-[#242F41]/25 hover:border-[#8A6D1D] bg-white hover:bg-[#F8FAFC] text-[#242F41] font-medium text-sm px-4 py-2.5 rounded-[4px] transition-colors duration-150 whitespace-nowrap ${className}`}
     >
-      <Printer className="h-4 w-4 shrink-0 text-[#3F6B80]" aria-hidden="true" />
+      <Printer className="h-4 w-4 shrink-0 text-[#8A6D1D]" aria-hidden="true" />
       <span>{label}</span>
     </button>
   );

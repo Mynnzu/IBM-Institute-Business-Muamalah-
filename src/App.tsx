@@ -1,15 +1,14 @@
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
+import { AuthProvider } from './lib/authContext';
+import { ContentStoreProvider } from './lib/contentStore';
+import { EnquiryDrawerProvider } from './lib/enquiryDrawer';
 import { RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
-import { AdvisoryPage } from './pages/AdvisoryPage';
-import { AdvisoryServicePage } from './pages/AdvisoryServicePage';
-import { ArticlePage } from './pages/ArticlePage';
-import { ContactPage } from './pages/ContactPage';
 import { HomePage } from './pages/HomePage';
-import { LearningPage } from './pages/LearningPage';
-import { NewsEventsPage } from './pages/NewsEventsPage';
-import { ProgrammePage } from './pages/ProgrammePage';
-import { ThoughtLeadershipPage } from './pages/ThoughtLeadershipPage';
+import { KnowledgeHubPage } from './pages/KnowledgeHubPage';
+import { ResearchConsultancyPage } from './pages/ResearchConsultancyPage';
+import { TrainingPage } from './pages/TrainingPage';
 
 function PageView() {
   const { route } = useRouter();
@@ -19,22 +18,12 @@ function PageView() {
       return <HomePage />;
     case 'about':
       return <AboutPage />;
-    case 'advisory':
-      return <AdvisoryPage />;
-    case 'advisory-service':
-      return <AdvisoryServicePage slug={route.slug} />;
-    case 'learning':
-      return <LearningPage />;
-    case 'programme':
-      return <ProgrammePage slug={route.slug} />;
-    case 'thought-leadership':
-      return <ThoughtLeadershipPage />;
-    case 'article':
-      return <ArticlePage />;
-    case 'news-events':
-      return <NewsEventsPage />;
-    case 'contact':
-      return <ContactPage />;
+    case 'training':
+      return <TrainingPage />;
+    case 'research-consultancy':
+      return <ResearchConsultancyPage />;
+    case 'knowledge-hub':
+      return <KnowledgeHubPage />;
     default:
       return <HomePage />;
   }
@@ -42,10 +31,18 @@ function PageView() {
 
 export default function App() {
   return (
-    <RouterProvider>
-      <Layout>
-        <PageView />
-      </Layout>
-    </RouterProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <ContentStoreProvider>
+          <EnquiryDrawerProvider>
+            <RouterProvider>
+              <Layout>
+                <PageView />
+              </Layout>
+            </RouterProvider>
+          </EnquiryDrawerProvider>
+        </ContentStoreProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

@@ -11,7 +11,7 @@ export function Breadcrumbs() {
   }
 
   return (
-    <div className="border-b border-[#CBD5E1] bg-[#F5F6F7]/80 print:hidden">
+    <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] print:hidden">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-2.5">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#242F41]/75">
@@ -24,7 +24,7 @@ export function Breadcrumbs() {
                 >
                   {index > 0 && (
                     <ChevronRight
-                      className="h-3.5 w-3.5 text-[#242F41]/40 shrink-0"
+                      className="h-3.5 w-3.5 text-[#8A6D1D] shrink-0"
                       aria-hidden="true"
                     />
                   )}
@@ -38,7 +38,7 @@ export function Breadcrumbs() {
                   ) : (
                     <Link
                       to={item.path}
-                      className="text-[#3F6B80] hover:text-[#242F41] underline decoration-transparent hover:decoration-current underline-offset-4 transition-colors duration-150 whitespace-nowrap shrink-0"
+                      className="text-[#1E3A5F] hover:text-[#242F41] underline decoration-transparent hover:decoration-[#8A6D1D] underline-offset-4 transition-colors duration-150 whitespace-nowrap shrink-0"
                     >
                       {item.label}
                     </Link>

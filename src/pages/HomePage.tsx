@@ -1,308 +1,378 @@
-import { ArrowRight, Calendar } from 'lucide-react';
-import {
-  HOME_CONTENT,
-  THOUGHT_LEADERSHIP_ITEMS,
-  UPCOMING_EVENTS,
-} from '../data/instituteData';
+import { ArrowRight, BookOpen, Calendar, GraduationCap } from 'lucide-react';
+import { FOUR_PILLARS, HOME_CONTENT } from '../data/instituteData';
+import { useContentStore } from '../lib/contentStore';
 import { Link } from '../lib/router';
+import { CoreServiceAreasSection } from '../components/CoreServiceAreasSection';
+import { FaqAccordionSection } from '../components/FaqAccordionSection';
 import { GeometricStarPattern } from '../components/GeometricStarPattern';
-import { SampleTag } from '../components/SampleTag';
+import { HomeNewsletterTeaser } from '../components/HomeNewsletterTeaser';
+import { SocialIcon } from '../components/SocialIcon';
 
 export function HomePage() {
-  const leadEvent = UPCOMING_EVENTS[0];
-  const featuredArticles = THOUGHT_LEADERSHIP_ITEMS.slice(0, 2);
+  const { siteIdentity, events, knowledgeItems, selectedAudience } = useContentStore();
+  const leadEvent = events[0];
+  const featuredItems = knowledgeItems.slice(0, 3);
+  const primaryCtaPath = selectedAudience
+    ? `/knowledge-hub?service=${encodeURIComponent(
+        selectedAudience.defaultServiceInterest
+      )}&audience=${encodeURIComponent(selectedAudience.label)}#enquiry-form`
+    : HOME_CONTENT.primaryCta.path;
 
   return (
     <div>
-      {/* Asymmetric Hero with fixed eight-point star geometric motif */}
-      <section className="relative overflow-hidden border-b border-[#CBD5E1] [clip-path:inset(0)]">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-[#DCE1E7] bg-white [clip-path:inset(0)]">
         <GeometricStarPattern fixed />
-        <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8 py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+        <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8 py-16 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <div className="lg:col-span-7 flex flex-col justify-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5D4F8A]">
-                {HOME_CONTENT.eyebrow}
+              <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#8A6D1D]">
+                {siteIdentity.fullName}
               </p>
-              <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.16] text-[#242F41]">
-                {HOME_CONTENT.headline}
+              <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[2.95rem] font-semibold leading-[1.12] tracking-[-0.01em] text-[#0F1D30] [text-wrap:balance]">
+                {siteIdentity.tagline}
               </h1>
-              <p className="mt-5 text-[18px] leading-[1.6] text-[#242F41]/90 max-w-[60ch]">
+              <p className="mt-6 text-[17.5px] leading-[1.7] text-[#242F41]/85 max-w-[54ch]">
                 {HOME_CONTENT.intro}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link
-                  to={HOME_CONTENT.primaryCta.path}
-                  className="inline-flex items-center gap-2 bg-[#BE9A87] hover:bg-[#B18A75] text-[#242F41] font-semibold text-[15px] px-5 py-3 rounded-[4px] transition-colors duration-150 whitespace-nowrap"
+                  to={primaryCtaPath}
+                  className="inline-flex items-center gap-2 bg-[#8A6D1D] hover:bg-[#725916] text-white font-semibold text-[15px] px-5 py-3 min-h-[44px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
                 >
                   <span>{HOME_CONTENT.primaryCta.label}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to={HOME_CONTENT.secondaryCta.path}
-                  className="inline-flex items-center gap-2 bg-white border border-[#242F41]/30 hover:border-[#242F41] text-[#242F41] font-medium text-[15px] px-5 py-3 rounded-[4px] transition-colors duration-150 whitespace-nowrap"
+                  className="inline-flex items-center gap-2 bg-white border border-[#0F1D30]/25 hover:border-[#0F1D30] text-[#0F1D30] font-medium text-[15px] px-5 py-3 min-h-[44px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
                 >
                   <span>{HOME_CONTENT.secondaryCta.label}</span>
                 </Link>
               </div>
             </div>
 
-            {/* Right IQ specification panel */}
-            <div className="lg:col-span-5 relative overflow-hidden border border-[#CBD5E1] bg-[#F5F6F7] rounded-[4px] p-7 sm:p-8 flex flex-col justify-between">
-              <div className="relative z-10">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3F6B80]">
+            {/* Right Institutional Dossier — Clean Quiet Architectural Surface */}
+            <aside className="lg:col-span-5 bg-[#F6F7F8] border border-[#DCE1E7] p-8 sm:p-9 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-medium tracking-[0.12em] uppercase text-[#64748B]">
                   {HOME_CONTENT.heroPanelLabel}
                 </p>
-                <h2 className="mt-2 font-serif text-2xl font-semibold text-[#242F41]">
+                <h2 className="mt-2.5 font-serif text-2xl font-semibold text-[#0F1D30] leading-snug">
                   {HOME_CONTENT.heroPanelTitle}
                 </h2>
-                <div className="mt-6 border-t border-[#242F41]/15 divide-y divide-[#242F41]/15">
-                  {HOME_CONTENT.heroPanelPoints.map((point, index) => (
-                    <div key={point} className="py-3.5 flex items-baseline gap-3">
-                      <span className="text-xs font-semibold tabular-nums text-[#5D4F8A] shrink-0">
-                        0{index + 1}
+                <p className="mt-3 text-[15px] text-[#242F41]/80 leading-relaxed">
+                  {HOME_CONTENT.heroPanelNote}
+                </p>
+                <ol className="mt-6 border-t border-[#DCE1E7] divide-y divide-[#DCE1E7]">
+                  {HOME_CONTENT.heroPanelHighlights.map((item, idx) => (
+                    <li key={item} className="py-3.5 flex items-baseline gap-3.5">
+                      <span className="text-xs font-mono tabular-nums text-[#8A6D1D] shrink-0">
+                        0{idx + 1}
                       </span>
-                      <p className="text-[16px] leading-snug text-[#242F41]">{point}</p>
-                    </div>
+                      <p className="text-[14.5px] text-[#0F1D30]/90 leading-snug">{item}</p>
+                    </li>
                   ))}
-                </div>
+                </ol>
               </div>
-              <div className="relative z-10 mt-6 pt-4 border-t border-[#242F41]/15">
+              <div className="mt-6 pt-5 border-t border-[#DCE1E7]">
                 <Link
                   to="/about"
-                  className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#3F6B80] hover:text-[#242F41] underline underline-offset-4 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F1D30] hover:text-[#8A6D1D] underline underline-offset-4 transition-colors duration-150"
                 >
-                  <span>Read about Intuitive Quotient and institutional scope</span>
+                  <span>About InQ &amp; governance</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
-            </div>
+            </aside>
           </div>
 
-          {/* Founding Mandate & Ethical Standard */}
-          <div className="mt-10 border border-[#CBD5E1] bg-[#F5F6F7] rounded-[4px] p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-            <div className="lg:col-span-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5D4F8A]">
-                {HOME_CONTENT.creedLabel}
-              </p>
-            </div>
-            <blockquote className="lg:col-span-9 font-serif italic text-[17.5px] sm:text-[18.5px] leading-relaxed text-[#242F41]">
-              &ldquo;{HOME_CONTENT.creedStatement}&rdquo;
+          {/* Founding Mandate — Editorial Monograph Pull-Quote (Hairline Rules, Zero Box) */}
+          <figure className="mt-16 py-9 border-y border-[#DCE1E7] grid grid-cols-1 md:grid-cols-12 gap-6 items-baseline">
+            <figcaption className="md:col-span-3 text-xs font-medium uppercase tracking-[0.14em] text-[#8A6D1D]">
+              {HOME_CONTENT.mandateLabel}
+            </figcaption>
+            <blockquote className="md:col-span-9 font-serif italic text-xl sm:text-[1.45rem] leading-[1.55] text-[#0F1D30] max-w-[54ch]">
+              “{HOME_CONTENT.mandateQuote}”
             </blockquote>
-          </div>
-        </div>
-      </section>
+          </figure>
 
-      {/* Three Service Lines - Editorial framed cards */}
-      <section className="border-b border-[#CBD5E1] bg-white">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-14 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5D4F8A]">
-                {HOME_CONTENT.serviceLinesEyebrow}
-              </p>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#242F41]">
-                {HOME_CONTENT.serviceLinesHeading}
-              </h2>
-            </div>
-            <div className="lg:col-span-8 space-y-4">
-              {HOME_CONTENT.serviceLines.map((line) => (
-                <div
-                  key={line.index}
-                  className="border border-[#CBD5E1] bg-[#F5F6F7]/50 rounded-[4px] p-6 grid grid-cols-1 sm:grid-cols-12 gap-4 items-baseline"
-                >
-                  <div className="sm:col-span-1 text-sm font-semibold tabular-nums text-[#BE9A87]">
-                    {line.index}
-                  </div>
-                  <div className="sm:col-span-4">
-                    <h3 className="font-serif text-xl font-semibold text-[#242F41]">
-                      {line.title}
-                    </h3>
-                  </div>
-                  <div className="sm:col-span-7">
-                    <p className="text-[17px] text-[#242F41]/85 leading-relaxed">
-                      {line.description}
-                    </p>
-                    <Link
-                      to={line.path}
-                      className="mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium text-[#3F6B80] hover:text-[#242F41] underline underline-offset-4 transition-colors duration-150"
-                    >
-                      <span>{line.cta}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Five Institutional Deliverables (Slide 03) */}
-      <section id="deliverables" className="border-b border-[#CBD5E1] bg-[#F5F6F7]">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-14 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5D4F8A]">
-                {HOME_CONTENT.deliverablesEyebrow}
-              </p>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#242F41] leading-snug">
-                {HOME_CONTENT.deliverablesHeading}
-              </h2>
-              <p className="mt-3 text-[16px] text-[#242F41]/80 leading-relaxed">
-                {HOME_CONTENT.deliverablesIntro}
-              </p>
-              <div className="mt-5">
-                <Link
-                  to="/about#team"
-                  className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#3F6B80] hover:text-[#242F41] underline underline-offset-4"
-                >
-                  <span>Founder, governance &amp; prospectus</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-8 bg-white border border-[#CBD5E1] rounded-[4px] divide-y divide-[#CBD5E1]">
-              {HOME_CONTENT.deliverables.map((item) => (
-                <div
-                  key={item.number}
-                  className="p-5 sm:px-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline"
-                >
-                  <div className="sm:col-span-1 text-xs font-semibold tabular-nums text-[#BE9A87]">
-                    {item.number}
-                  </div>
-                  <div className="sm:col-span-11">
-                    <h3 className="font-serif text-lg font-semibold text-[#242F41]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-[15.5px] text-[#242F41]/85 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Single Navy Band on Home: Focus Areas & Scope */}
-      <section className="bg-[#242F41] text-white border-b border-[#CBD5E1]">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-14 lg:py-16">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#BE9A87]">
-              {HOME_CONTENT.iqBandEyebrow}
-            </p>
-            <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-white">
-              {HOME_CONTENT.iqBandHeading}
-            </h2>
-            <p className="mt-4 text-[17.5px] leading-relaxed text-white/85">
-              {HOME_CONTENT.iqBandBody}
-            </p>
-          </div>
-
-          <div className="mt-10 pt-8 border-t border-white/15 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {HOME_CONTENT.scopeColumns.map((col, idx) => (
-              <div
-                key={col.title}
-                className="bg-[#1B2432] border border-white/15 rounded-[4px] p-5 space-y-2"
-              >
-                <p className="text-xs font-semibold tabular-nums tracking-wider uppercase text-[#BE9A87]">
-                  Scope 0{idx + 1}
+          {/* Four Institutional Pillars — Architectural Typographic Matrix (No Floating Cards) */}
+          <div className="mt-16">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#64748B]">
+                  {HOME_CONTENT.pillarsEyebrow}
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-white">{col.title}</h3>
-                <p className="text-[16px] leading-relaxed text-white/80">{col.detail}</p>
+                <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-semibold text-[#0F1D30]">
+                  {HOME_CONTENT.pillarsHeading}
+                </h2>
+              </div>
+              <p className="text-sm text-[#242F41]/75 max-w-sm leading-relaxed">
+                {HOME_CONTENT.pillarsIntro}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[#0F1D30]/20">
+              {FOUR_PILLARS.map((pillar, idx) => (
+                <div
+                  key={pillar.number}
+                  className={`py-7 sm:py-8 flex flex-col justify-between border-b border-[#DCE1E7] lg:border-b-0 ${
+                    idx > 0 ? 'lg:border-l lg:border-[#DCE1E7] lg:pl-7' : ''
+                  } ${idx < 3 ? 'lg:pr-7' : ''} ${
+                    idx % 2 === 1 ? 'sm:pl-7 sm:border-l sm:border-[#DCE1E7]' : 'sm:pr-7'
+                  }`}
+                >
+                  <div>
+                    <span className="font-serif text-2xl font-normal tabular-nums text-[#8A6D1D]/90">
+                      {pillar.number}
+                    </span>
+                    <h3 className="mt-4 font-serif text-xl font-semibold text-[#0F1D30] leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-3 text-[15px] text-[#242F41]/80 leading-[1.65]">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Three Core Service Areas */}
+      <CoreServiceAreasSection />
+
+      {/* Sector Focus & Target Audiences — Deep Ink Monograph Band (Open Hairline Grid, Zero Dark Boxes) */}
+      <section className="bg-[#0F1D30] text-white border-b border-[#0F1D30]">
+        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#DEC084]">
+                {HOME_CONTENT.audiencesEyebrow}
+              </p>
+              <h2 className="mt-2.5 font-serif text-2xl sm:text-3xl font-semibold text-white leading-tight [text-wrap:balance]">
+                {HOME_CONTENT.audiencesHeading}
+              </h2>
+            </div>
+            <p className="lg:col-span-5 text-[15.5px] leading-relaxed text-white/75">
+              {HOME_CONTENT.audiencesIntro}
+            </p>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-white/15">
+            {HOME_CONTENT.audiences.map((aud, idx) => (
+              <div
+                key={aud.number}
+                className={`py-8 border-b border-white/12 ${
+                  idx % 3 !== 0 ? 'lg:border-l lg:border-white/12 lg:pl-8' : ''
+                } ${idx % 3 !== 2 ? 'lg:pr-8' : ''} ${
+                  idx % 2 === 1 ? 'sm:pl-7 sm:border-l sm:border-white/12 lg:pl-8' : 'sm:pr-7'
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-serif text-lg font-semibold text-white leading-snug">
+                    {aud.title}
+                  </h3>
+                  <span className="text-xs font-mono tabular-nums text-[#DEC084]/85 shrink-0">
+                    {aud.number}
+                  </span>
+                </div>
+                <p className="mt-3 text-[15px] leading-[1.65] text-white/75">{aud.detail}</p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Editorial Split: Featured Research & Lead Event */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-14 lg:py-16">
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#242F41]">
-            {HOME_CONTENT.featuredTitle}
-          </h2>
-
-          <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Thought leadership excerpt list */}
-            <div className="lg:col-span-7 border border-[#CBD5E1] bg-white rounded-[4px] p-6 sm:p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between border-b border-[#CBD5E1] pb-3">
-                  <h3 className="font-serif text-lg font-semibold text-[#242F41]">
-                    Recent Thought Leadership
-                  </h3>
-                  <Link
-                    to="/thought-leadership"
-                    className="text-sm font-medium text-[#3F6B80] hover:text-[#242F41] underline underline-offset-4"
-                  >
-                    View all
-                  </Link>
-                </div>
-                <div className="divide-y divide-[#CBD5E1]">
-                  {featuredArticles.map((item) => (
-                    <article key={item.id} className="py-5">
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#242F41]/75">
-                        <span className="font-semibold text-[#5D4F8A]">{item.type}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.topic}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.date}</span>
-                        {item.isSample && <SampleTag />}
-                      </div>
-                      <p className="mt-2 font-serif text-lg font-medium text-[#242F41]">
-                        {item.summary}
-                      </p>
-                      <p className="mt-1.5 text-sm text-[#242F41]/75">{item.author}</p>
-                      {item.slug && (
-                        <Link
-                          to={`/thought-leadership/${item.slug}`}
-                          className="mt-2.5 inline-flex items-center gap-1.5 text-sm font-medium text-[#3F6B80] hover:text-[#242F41] underline underline-offset-4"
-                        >
-                          <span>Read sample article</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </div>
+          {/* Connected Learning & Institutional Channels — Clean Horizontal Directory Strip */}
+          <div className="mt-14 pt-8 border-t border-white/15">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#DEC084]">
+                Connected Learning &amp; Institutional Channels
+              </p>
+              <p className="text-xs text-white/60">
+                Direct access to InQ portals, seminar recordings &amp; contact channels
+              </p>
             </div>
-
-            {/* Lead Upcoming Event */}
-            <div className="lg:col-span-5 border border-[#CBD5E1] bg-[#F5F6F7] rounded-[4px] p-6 sm:p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5D4F8A]">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    Upcoming Gathering
-                  </span>
-                  {leadEvent.isSample && <SampleTag />}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-t border-b border-white/15 divide-y sm:divide-y-0 sm:divide-x divide-white/12">
+              <Link
+                to="/training#learning-portals"
+                className="group py-5 px-4 first:pl-0 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">Courses</p>
+                  <p className="font-serif text-base font-semibold text-white group-hover:text-[#DEC084] transition-colors mt-0.5">
+                    Moodle
+                  </p>
                 </div>
-                <p className="mt-4 text-sm font-semibold tabular-nums text-[#242F41]/80">
-                  {leadEvent.day} {leadEvent.monthYear} · {leadEvent.format}
-                </p>
-                <h3 className="mt-2 font-serif text-2xl font-semibold text-[#242F41] leading-snug">
-                  {leadEvent.title}
-                </h3>
-                <p className="mt-3 text-[16px] text-[#242F41]/85 leading-relaxed">
-                  {leadEvent.summary}
-                </p>
-                <p className="mt-3 text-sm text-[#242F41]/75">Venue: {leadEvent.venue}</p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-[#E2E6E8]">
-                <Link
-                  to="/news-events"
-                  className="inline-flex items-center gap-1.5 bg-[#BE9A87] hover:bg-[#B18A75] text-[#242F41] font-semibold text-[15px] px-4 py-2.5 rounded-[4px] transition-colors duration-150"
-                >
-                  <span>View events &amp; register interest</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
+                <GraduationCap className="h-4 w-4 text-[#DEC084]/85 shrink-0" aria-hidden="true" />
+              </Link>
+
+              <Link
+                to="/training#learning-portals"
+                className="group py-5 px-4 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">Workshops</p>
+                  <p className="font-serif text-base font-semibold text-white group-hover:text-[#DEC084] transition-colors mt-0.5">
+                    Classroom
+                  </p>
+                </div>
+                <BookOpen className="h-4 w-4 text-[#DEC084]/85 shrink-0" aria-hidden="true" />
+              </Link>
+
+              <a
+                href={siteIdentity.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group py-5 px-4 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">Videos</p>
+                  <p className="font-serif text-base font-semibold text-white group-hover:text-[#DEC084] transition-colors mt-0.5">
+                    YouTube
+                  </p>
+                </div>
+                <SocialIcon platform="youtube" className="h-4 w-4 text-[#DEC084]/85 shrink-0" />
+              </a>
+
+              <a
+                href={siteIdentity.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group py-5 px-4 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">Network</p>
+                  <p className="font-serif text-base font-semibold text-white group-hover:text-[#DEC084] transition-colors mt-0.5">
+                    LinkedIn
+                  </p>
+                </div>
+                <SocialIcon platform="linkedin" className="h-4 w-4 text-[#DEC084]/85 shrink-0" />
+              </a>
+
+              <a
+                href={siteIdentity.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group py-5 px-4 last:pr-0 hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-white/55">Direct Desk</p>
+                  <p className="font-serif text-base font-semibold text-white group-hover:text-[#DEC084] transition-colors mt-0.5">
+                    WhatsApp
+                  </p>
+                </div>
+                <SocialIcon platform="whatsapp" className="h-4 w-4 text-[#DEC084]/85 shrink-0" />
+              </a>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Featured Knowledge Hub & Lead Event Split — Open Broadsheet List + Quiet Dossier */}
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#0F1D30]/20">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#64748B]">
+                Recent Dispatches &amp; Schedule
+              </p>
+              <h2 className="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-[#0F1D30]">
+                {HOME_CONTENT.featuredTitle}
+              </h2>
+            </div>
+            <Link
+              to="/knowledge-hub"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F1D30] hover:text-[#8A6D1D] underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>All publications &amp; events</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            {/* Left: Open Editorial Reading List (No Outer Card Box) */}
+            <div className="lg:col-span-7 divide-y divide-[#DCE1E7]">
+              {featuredItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="group relative py-6 first:pt-0 last:pb-0 transition-colors"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+                    <span className="font-semibold text-[#8A6D1D]">{item.type}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.date}</span>
+                  </div>
+                  <h3 className="mt-2 font-serif text-xl font-semibold text-[#0F1D30] group-hover:text-[#8A6D1D] leading-snug transition-colors">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-[15px] text-[#242F41]/80 leading-relaxed line-clamp-2 max-w-[60ch]">
+                    {item.summary}
+                  </p>
+                  <Link
+                    to={`/knowledge-hub?type=${encodeURIComponent(item.type)}#publications`}
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F1D30] group-hover:text-[#8A6D1D] underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none transition-colors"
+                  >
+                    <span>Read brief</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </article>
+              ))}
+            </div>
+
+            {/* Right: Quiet Stone Architectural Event Dossier */}
+            {leadEvent && (
+              <aside className="lg:col-span-5 bg-[#F6F7F8] border border-[#DCE1E7] p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#DCE1E7]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-[#8A6D1D]">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      Upcoming Session
+                    </span>
+                    <span className="text-xs font-mono tabular-nums text-[#64748B]">
+                      {leadEvent.dateTime}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-serif text-2xl font-semibold text-[#0F1D30] leading-snug">
+                    {leadEvent.programmeTitle}
+                  </h3>
+                  <p className="mt-3 text-[15px] text-[#242F41]/80 leading-relaxed">
+                    {leadEvent.programmeDetails}
+                  </p>
+                  <dl className="mt-6 pt-5 border-t border-[#DCE1E7] space-y-2 text-sm">
+                    <div className="flex gap-2">
+                      <dt className="font-semibold text-[#0F1D30] shrink-0">Venue:</dt>
+                      <dd className="text-[#242F41]/80">{leadEvent.venue}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="font-semibold text-[#0F1D30] shrink-0">Audience:</dt>
+                      <dd className="text-[#242F41]/80">{leadEvent.targetAudience}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="mt-8 pt-5 border-t border-[#DCE1E7]">
+                  <Link
+                    to={`/knowledge-hub?service=Event+Registration+%2F+Enquiry&subject=${encodeURIComponent(
+                      leadEvent.programmeTitle
+                    )}#enquiry-form`}
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-[#8A6D1D] hover:bg-[#725916] text-white font-semibold text-sm px-5 py-3 min-h-[44px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
+                  >
+                    <span>{leadEvent.registrationLabel}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </aside>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Newsletter Live Poll, Countdown & Subscribe Band */}
+      <HomeNewsletterTeaser />
+
+      {/* Comprehensive FAQ Accordion Section */}
+      <FaqAccordionSection />
     </div>
   );
 }

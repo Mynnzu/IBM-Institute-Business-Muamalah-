@@ -1,0 +1,929 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Hardened Global Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCertificateId(id) {
+      return id is string &&
+        id.size() >= 15 &&
+        id.size() <= 24 &&
+        id.matches('^INQ-CERT-[0-9]{4}-[A-Z0-9]{4,8}$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 500 && val.matches('^(https?://.*)?$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'muhaiminnabdul@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // ------------------------------------------------------------------
+    function isValidSiteIdentity(data) {
+      return data.keys().hasAll([
+          'parentMark',
+          'workingName',
+          'fullName',
+          'tagline',
+          'descriptor',
+          'showIndividualLeader',
+          'contactPerson',
+          'contactRole',
+          'location',
+          'email',
+          'phone',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'parentMark',
+          'workingName',
+          'fullName',
+          'tagline',
+          'descriptor',
+          'workingIdentityNotice',
+          'separationStatement',
+          'showIndividualLeader',
+          'contactPerson',
+          'contactRole',
+          'location',
+          'googleMapsUrl',
+          'email',
+          'phone',
+          'whatsappNumber',
+          'whatsappUrl',
+          'linkedinUrl',
+          'youtubeUrl',
+          'youtubePlaylistId',
+          'moodleUrl',
+          'googleClassroomUrl',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.parentMark is string && data.parentMark.size() >= 1 && data.parentMark.size() <= 40 &&
+        data.workingName is string && data.workingName.size() >= 1 && data.workingName.size() <= 120 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 180 &&
+        data.descriptor is string && data.descriptor.size() >= 1 && data.descriptor.size() <= 200 &&
+        (!('workingIdentityNotice' in data) || (data.workingIdentityNotice is string && data.workingIdentityNotice.size() <= 240)) &&
+        (!('separationStatement' in data) || (data.separationStatement is string && data.separationStatement.size() <= 280)) &&
+        data.showIndividualLeader is bool &&
+        data.contactPerson is string && data.contactPerson.size() <= 120 &&
+        data.contactRole is string && data.contactRole.size() <= 120 &&
+        data.location is string && data.location.size() <= 160 &&
+        (!('googleMapsUrl' in data) || isValidOptionalUrl(data.googleMapsUrl)) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 60 &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 60)) &&
+        (!('whatsappUrl' in data) || isValidOptionalUrl(data.whatsappUrl)) &&
+        (!('linkedinUrl' in data) || isValidOptionalUrl(data.linkedinUrl)) &&
+        (!('youtubeUrl' in data) || isValidOptionalUrl(data.youtubeUrl)) &&
+        (!('youtubePlaylistId' in data) || (data.youtubePlaylistId is string && data.youtubePlaylistId.size() <= 100 && data.youtubePlaylistId.matches('^[a-zA-Z0-9_\\-]*$'))) &&
+        (!('moodleUrl' in data) || isValidOptionalUrl(data.moodleUrl)) &&
+        (!('googleClassroomUrl' in data) || isValidOptionalUrl(data.googleClassroomUrl)) &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidProgramme(data, programmeId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'categoryCode',
+          'categoryLabel',
+          'deliveryFormat',
+          'duration',
+          'targetAudience',
+          'summary',
+          'indicativeTopics',
+          'platformRoute',
+          'statusNote',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'title',
+          'categoryCode',
+          'categoryLabel',
+          'deliveryFormat',
+          'duration',
+          'targetAudience',
+          'summary',
+          'indicativeTopics',
+          'platformRoute',
+          'statusNote',
+          'feeMyr',
+          'accreditationStatus',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.id is string && data.id == programmeId && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.categoryCode in ['A', 'B', 'C', 'D', 'E'] &&
+        data.categoryLabel is string && data.categoryLabel.size() >= 2 && data.categoryLabel.size() <= 140 &&
+        data.deliveryFormat is string && data.deliveryFormat.size() >= 2 && data.deliveryFormat.size() <= 140 &&
+        data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 80 &&
+        data.targetAudience is string && data.targetAudience.size() <= 240 &&
+        data.summary is string && data.summary.size() <= 1000 &&
+        data.indicativeTopics is list && data.indicativeTopics.size() <= 20 &&
+        (data.indicativeTopics.size() == 0 || (data.indicativeTopics[0] is string && data.indicativeTopics[0].size() <= 240)) &&
+        data.platformRoute in ['Moodle', 'Google Classroom', 'Blended / In-person'] &&
+        data.statusNote is string && data.statusNote.size() <= 240 &&
+        (!('feeMyr' in data) || (data.feeMyr is number && data.feeMyr >= 0 && data.feeMyr <= 100000)) &&
+        (!('accreditationStatus' in data) || (data.accreditationStatus is string && data.accreditationStatus.size() <= 140)) &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id',
+          'programmeTitle',
+          'dateTime',
+          'venue',
+          'targetAudience',
+          'programmeDetails',
+          'registrationLabel',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'programmeTitle',
+          'dateTime',
+          'venue',
+          'targetAudience',
+          'programmeDetails',
+          'registrationLabel',
+          'seatCapacity',
+          'feeMyr',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.id is string && data.id == eventId && isValidId(data.id) &&
+        data.programmeTitle is string && data.programmeTitle.size() >= 2 && data.programmeTitle.size() <= 220 &&
+        data.dateTime is string && data.dateTime.size() >= 2 && data.dateTime.size() <= 120 &&
+        data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 180 &&
+        data.targetAudience is string && data.targetAudience.size() >= 2 && data.targetAudience.size() <= 240 &&
+        data.programmeDetails is string && data.programmeDetails.size() >= 2 && data.programmeDetails.size() <= 1200 &&
+        data.registrationLabel is string && data.registrationLabel.size() >= 2 && data.registrationLabel.size() <= 80 &&
+        (!('seatCapacity' in data) || (data.seatCapacity is int && data.seatCapacity >= 1 && data.seatCapacity <= 5000)) &&
+        (!('feeMyr' in data) || (data.feeMyr is number && data.feeMyr >= 0 && data.feeMyr <= 50000)) &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidKnowledgeItem(data, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'type',
+          'title',
+          'topic',
+          'date',
+          'author',
+          'summary',
+          'readTimeOrDuration',
+          'linkedinShareText',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'type',
+          'title',
+          'topic',
+          'date',
+          'author',
+          'summary',
+          'readTimeOrDuration',
+          'youtubeUrl',
+          'contentParagraphs',
+          'linkedinShareText',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.id is string && data.id == itemId && isValidId(data.id) &&
+        data.type in ['Publication', 'Policy Brief', 'Report', 'Video'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 240 &&
+        data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 120 &&
+        data.date is string && data.date.size() >= 2 && data.date.size() <= 60 &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 160 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 1200 &&
+        data.readTimeOrDuration is string && data.readTimeOrDuration.size() >= 1 && data.readTimeOrDuration.size() <= 80 &&
+        (!('youtubeUrl' in data) || isValidOptionalUrl(data.youtubeUrl)) &&
+        (!('contentParagraphs' in data) || (
+          data.contentParagraphs is list &&
+          data.contentParagraphs.size() <= 20 &&
+          (data.contentParagraphs.size() == 0 || (data.contentParagraphs[0] is string && data.contentParagraphs[0].size() <= 2000))
+        )) &&
+        data.linkedinShareText is string && data.linkedinShareText.size() <= 400 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAudienceOption(data, audienceId) {
+      return data.keys().hasAll([
+          'id',
+          'label',
+          'suggestedPlateIndices',
+          'defaultServiceInterest',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'label',
+          'suggestedPlateIndices',
+          'defaultServiceInterest',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.id is string && data.id == audienceId && isValidId(data.id) &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 100 &&
+        data.suggestedPlateIndices is list &&
+        data.suggestedPlateIndices.size() <= 3 &&
+        data.suggestedPlateIndices.hasOnly([0, 1, 2]) &&
+        data.defaultServiceInterest in [
+          'Training Programme',
+          'Research Collaboration',
+          'Institutional Advisory',
+          'Event Registration / Enquiry',
+          'Other'
+        ] &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'referenceCode',
+          'nameAndDesignation',
+          'organisation',
+          'audienceType',
+          'email',
+          'contactNumber',
+          'serviceInterest',
+          'expectedParticipants',
+          'message',
+          'status',
+          'internalNotes',
+          'emailNotificationSent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode',
+          'nameAndDesignation',
+          'organisation',
+          'audienceType',
+          'email',
+          'contactNumber',
+          'serviceInterest',
+          'expectedParticipants',
+          'message',
+          'status',
+          'internalNotes',
+          'emailNotificationSent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+        data.nameAndDesignation is string && data.nameAndDesignation.size() >= 2 && data.nameAndDesignation.size() <= 160 &&
+        data.organisation is string && data.organisation.size() >= 2 && data.organisation.size() <= 180 &&
+        data.audienceType is string && data.audienceType.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.contactNumber is string && data.contactNumber.size() >= 5 && data.contactNumber.size() <= 60 &&
+        data.serviceInterest in [
+          'Training Programme',
+          'Research Collaboration',
+          'Institutional Advisory',
+          'Event Registration / Enquiry',
+          'Other'
+        ] &&
+        data.expectedParticipants is string && data.expectedParticipants.size() <= 40 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 2500 &&
+        data.status in ['new', 'in_review', 'responded', 'archived'] &&
+        data.internalNotes is string && data.internalNotes.size() <= 1500 &&
+        data.emailNotificationSent is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHandoverConfig(data) {
+      return data.keys().hasAll([
+          'domainName', 'domainRegistrar', 'domainRenewalDate', 'hostingProvider',
+          'sslStatus', 'annualRenewalFeeMyr', 'backupSchedule', 'securityArrangements',
+          'moodleHostingMode', 'moodleAdminOwner', 'moodleCostNote', 'moodleHandoverStatus',
+          'classroomAdminOwner', 'classroomCostNote', 'classroomHandoverStatus',
+          'youtubeAdminOwner', 'youtubeCostNote', 'youtubeHandoverStatus',
+          'linkedinAdminOwner', 'linkedinCostNote', 'linkedinHandoverStatus',
+          'confirmDomainOwnership', 'confirmContentOwnership', 'confirmAdminAccessHandover',
+          'confirmRenewalFeesDisclosed', 'confirmSelfEditableProgrammes',
+          'confirmNoCompulsoryMaintenance', 'confirmBackupAndSecurity',
+          'quotationReference', 'supplierName', 'handoverNotes',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'domainName', 'domainRegistrar', 'domainRenewalDate', 'hostingProvider',
+          'sslStatus', 'annualRenewalFeeMyr', 'backupSchedule', 'securityArrangements',
+          'moodleHostingMode', 'moodleAdminOwner', 'moodleCostNote', 'moodleHandoverStatus',
+          'classroomAdminOwner', 'classroomCostNote', 'classroomHandoverStatus',
+          'youtubeAdminOwner', 'youtubeCostNote', 'youtubeHandoverStatus',
+          'linkedinAdminOwner', 'linkedinCostNote', 'linkedinHandoverStatus',
+          'confirmDomainOwnership', 'confirmContentOwnership', 'confirmAdminAccessHandover',
+          'confirmRenewalFeesDisclosed', 'confirmSelfEditableProgrammes',
+          'confirmNoCompulsoryMaintenance', 'confirmBackupAndSecurity',
+          'quotationReference', 'supplierName', 'handoverNotes',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.domainName is string && data.domainName.size() <= 160 &&
+        data.domainRegistrar is string && data.domainRegistrar.size() <= 160 &&
+        data.domainRenewalDate is string && data.domainRenewalDate.size() <= 60 &&
+        data.hostingProvider is string && data.hostingProvider.size() <= 160 &&
+        data.sslStatus in ['active', 'pending_dns', 'not_configured'] &&
+        data.annualRenewalFeeMyr is number && data.annualRenewalFeeMyr >= 0 && data.annualRenewalFeeMyr <= 100000 &&
+        data.backupSchedule is string && data.backupSchedule.size() <= 200 &&
+        data.securityArrangements is string && data.securityArrangements.size() <= 400 &&
+        data.moodleHostingMode in ['external', 'same_server'] &&
+        data.moodleAdminOwner is string && data.moodleAdminOwner.size() <= 120 &&
+        data.moodleCostNote is string && data.moodleCostNote.size() <= 240 &&
+        data.moodleHandoverStatus in ['pending', 'configured', 'handed_over'] &&
+        data.classroomAdminOwner is string && data.classroomAdminOwner.size() <= 120 &&
+        data.classroomCostNote is string && data.classroomCostNote.size() <= 240 &&
+        data.classroomHandoverStatus in ['pending', 'configured', 'handed_over'] &&
+        data.youtubeAdminOwner is string && data.youtubeAdminOwner.size() <= 120 &&
+        data.youtubeCostNote is string && data.youtubeCostNote.size() <= 240 &&
+        data.youtubeHandoverStatus in ['pending', 'configured', 'handed_over'] &&
+        data.linkedinAdminOwner is string && data.linkedinAdminOwner.size() <= 120 &&
+        data.linkedinCostNote is string && data.linkedinCostNote.size() <= 240 &&
+        data.linkedinHandoverStatus in ['pending', 'configured', 'handed_over'] &&
+        data.confirmDomainOwnership is bool &&
+        data.confirmContentOwnership is bool &&
+        data.confirmAdminAccessHandover is bool &&
+        data.confirmRenewalFeesDisclosed is bool &&
+        data.confirmSelfEditableProgrammes is bool &&
+        data.confirmNoCompulsoryMaintenance is bool &&
+        data.confirmBackupAndSecurity is bool &&
+        data.quotationReference is string && data.quotationReference.size() <= 100 &&
+        data.supplierName is string && data.supplierName.size() <= 160 &&
+        data.handoverNotes is string && data.handoverNotes.size() <= 2000 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidPhase2Settings(data) {
+      return data.keys().hasAll([
+          'enableEventBooking',
+          'enablePaidEnrolment',
+          'enableCertificateVerification',
+          'billingCurrency',
+          'invoicePrefix',
+          'bankTransferInstructions',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'enableEventBooking',
+          'enablePaidEnrolment',
+          'enableCertificateVerification',
+          'billingCurrency',
+          'invoicePrefix',
+          'bankTransferInstructions',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.enableEventBooking is bool &&
+        data.enablePaidEnrolment is bool &&
+        data.enableCertificateVerification is bool &&
+        data.billingCurrency is string && data.billingCurrency.size() >= 1 && data.billingCurrency.size() <= 10 &&
+        data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 20 &&
+        data.bankTransferInstructions is string && data.bankTransferInstructions.size() <= 600 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidEventBooking(data) {
+      return data.keys().hasAll([
+          'referenceCode', 'eventId', 'eventTitle', 'eventDateTime',
+          'attendeeName', 'organisation', 'email', 'contactNumber',
+          'seats', 'dietaryOrNotes', 'status', 'internalNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode', 'eventId', 'eventTitle', 'eventDateTime',
+          'attendeeName', 'organisation', 'email', 'contactNumber',
+          'seats', 'dietaryOrNotes', 'status', 'internalNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.eventId) &&
+        data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 220 &&
+        data.eventDateTime is string && data.eventDateTime.size() >= 2 && data.eventDateTime.size() <= 120 &&
+        data.attendeeName is string && data.attendeeName.size() >= 2 && data.attendeeName.size() <= 160 &&
+        data.organisation is string && data.organisation.size() >= 2 && data.organisation.size() <= 180 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.contactNumber is string && data.contactNumber.size() >= 5 && data.contactNumber.size() <= 60 &&
+        data.seats is int && data.seats >= 1 && data.seats <= 50 &&
+        data.dietaryOrNotes is string && data.dietaryOrNotes.size() <= 800 &&
+        data.status in ['pending', 'confirmed', 'waitlisted', 'cancelled'] &&
+        data.internalNotes is string && data.internalNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCourseEnrolment(data) {
+      return data.keys().hasAll([
+          'referenceCode', 'programmeId', 'programmeTitle', 'participantName',
+          'organisation', 'email', 'contactNumber', 'participants',
+          'unitFeeMyr', 'totalAmountMyr', 'paymentMethod', 'billingNotes',
+          'status', 'paymentStatus', 'internalNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceCode', 'programmeId', 'programmeTitle', 'participantName',
+          'organisation', 'email', 'contactNumber', 'participants',
+          'unitFeeMyr', 'totalAmountMyr', 'paymentMethod', 'billingNotes',
+          'status', 'paymentStatus', 'internalNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidId(data.programmeId) &&
+        data.programmeTitle is string && data.programmeTitle.size() >= 2 && data.programmeTitle.size() <= 220 &&
+        data.participantName is string && data.participantName.size() >= 2 && data.participantName.size() <= 160 &&
+        data.organisation is string && data.organisation.size() >= 2 && data.organisation.size() <= 180 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.contactNumber is string && data.contactNumber.size() >= 5 && data.contactNumber.size() <= 60 &&
+        data.participants is int && data.participants >= 1 && data.participants <= 100 &&
+        data.unitFeeMyr is number && data.unitFeeMyr >= 0 && data.unitFeeMyr <= 100000 &&
+        data.totalAmountMyr is number && data.totalAmountMyr >= 0 && data.totalAmountMyr <= 500000 &&
+        data.paymentMethod in ['corporate_invoice', 'hrd_corp', 'fpx_card_request'] &&
+        data.billingNotes is string && data.billingNotes.size() <= 1000 &&
+        data.status in ['pending_payment', 'confirmed', 'completed', 'cancelled'] &&
+        data.paymentStatus in ['unpaid', 'invoiced', 'paid', 'refunded'] &&
+        data.internalNotes is string && data.internalNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data, certId) {
+      return data.keys().hasAll([
+          'certificateId', 'recipientName', 'organisation', 'programmeTitle',
+          'categoryLabel', 'completionDate', 'issuedDate', 'accreditationNote',
+          'signatoryName', 'signatoryRole', 'status', 'issuedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'certificateId', 'recipientName', 'organisation', 'programmeTitle',
+          'categoryLabel', 'completionDate', 'issuedDate', 'accreditationNote',
+          'signatoryName', 'signatoryRole', 'status', 'issuedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.certificateId is string && data.certificateId == certId && isValidCertificateId(data.certificateId) &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 160 &&
+        data.organisation is string && data.organisation.size() <= 180 &&
+        data.programmeTitle is string && data.programmeTitle.size() >= 2 && data.programmeTitle.size() <= 220 &&
+        data.categoryLabel is string && data.categoryLabel.size() >= 2 && data.categoryLabel.size() <= 140 &&
+        data.completionDate is string && data.completionDate.size() >= 2 && data.completionDate.size() <= 60 &&
+        data.issuedDate is string && data.issuedDate.size() >= 2 && data.issuedDate.size() <= 60 &&
+        data.accreditationNote is string && data.accreditationNote.size() >= 2 && data.accreditationNote.size() <= 240 &&
+        data.signatoryName is string && data.signatoryName.size() >= 2 && data.signatoryName.size() <= 120 &&
+        data.signatoryRole is string && data.signatoryRole.size() >= 2 && data.signatoryRole.size() <= 120 &&
+        data.status in ['valid', 'revoked'] &&
+        data.issuedBy is string && data.issuedBy == request.auth.uid && data.issuedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll([
+          'name',
+          'email',
+          'organisation',
+          'sector',
+          'preferredTopics',
+          'sourceIssueId',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'email',
+          'organisation',
+          'sector',
+          'preferredTopics',
+          'sourceIssueId',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.organisation is string && data.organisation.size() <= 180 &&
+        data.sector in [
+          'Corporate & Islamic Finance',
+          'University & Academic',
+          'Government & Regulator',
+          'NGO & Waqf Institution',
+          'Community & Professional'
+        ] &&
+        data.preferredTopics is list &&
+        data.preferredTopics.size() <= 8 &&
+        (data.preferredTopics.size() == 0 || (data.preferredTopics[0] is string && data.preferredTopics[0].size() <= 80)) &&
+        data.sourceIssueId is string && data.sourceIssueId.size() >= 2 && data.sourceIssueId.size() <= 64 && data.sourceIssueId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.status in ['subscribed', 'unsubscribed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterFeedback(data) {
+      return data.keys().hasAll([
+          'issueId',
+          'pollId',
+          'selectedOptionId',
+          'sector',
+          'quizScore',
+          'quizTotal',
+          'feedbackNote',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'issueId',
+          'pollId',
+          'selectedOptionId',
+          'sector',
+          'quizScore',
+          'quizTotal',
+          'feedbackNote',
+          'createdAt'
+        ]) &&
+        data.issueId is string && data.issueId.size() >= 2 && data.issueId.size() <= 64 && data.issueId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.pollId is string && data.pollId.size() >= 2 && data.pollId.size() <= 80 && data.pollId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.selectedOptionId is string && data.selectedOptionId.size() >= 1 && data.selectedOptionId.size() <= 80 && data.selectedOptionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.sector is string && data.sector.size() <= 100 &&
+        data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 20 &&
+        data.quizTotal is int && data.quizTotal >= 0 && data.quizTotal <= 20 &&
+        data.feedbackNote is string && data.feedbackNote.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules (Evaluation Order: Auth -> Static Validation -> DB Role Check)
+    // ------------------------------------------------------------------
+
+    // 1. Editable Site Identity (single config document 'identity')
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'identity';
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'identity' &&
+        isValidSiteIdentity(incoming()) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'identity' &&
+        isValidSiteIdentity(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parentMark', 'workingName', 'fullName', 'tagline', 'descriptor',
+          'workingIdentityNotice', 'separationStatement', 'showIndividualLeader',
+          'contactPerson', 'contactRole', 'location', 'googleMapsUrl', 'email',
+          'phone', 'whatsappNumber', 'whatsappUrl', 'linkedinUrl', 'youtubeUrl',
+          'youtubePlaylistId', 'moodleUrl', 'googleClassroomUrl', 'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // 2. Proposed Training Programmes
+    match /programmes/{programmeId} {
+      allow get: if isValidId(programmeId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(programmeId) &&
+        isValidProgramme(incoming(), programmeId) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(programmeId) &&
+        isValidProgramme(incoming(), programmeId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'categoryCode', 'categoryLabel', 'deliveryFormat',
+          'duration', 'targetAudience', 'summary', 'indicativeTopics',
+          'platformRoute', 'statusNote', 'feeMyr', 'accreditationStatus',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(programmeId) && isAdmin();
+    }
+
+    // 3. Upcoming Events
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidEvent(incoming(), eventId) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidEvent(incoming(), eventId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'programmeTitle', 'dateTime', 'venue', 'targetAudience',
+          'programmeDetails', 'registrationLabel', 'seatCapacity', 'feeMyr',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+    }
+
+    // 4. Knowledge Hub Publications & Videos
+    match /knowledgeItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidKnowledgeItem(incoming(), itemId) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidKnowledgeItem(incoming(), itemId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'title', 'topic', 'date', 'author', 'summary',
+          'readTimeOrDuration', 'youtubeUrl', 'contentParagraphs',
+          'linkedinShareText', 'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    // 5. Audience Selector Options
+    match /audienceOptions/{audienceId} {
+      allow get: if isValidId(audienceId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(audienceId) &&
+        isValidAudienceOption(incoming(), audienceId) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(audienceId) &&
+        isValidAudienceOption(incoming(), audienceId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'suggestedPlateIndices', 'defaultServiceInterest',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(audienceId) && isAdmin();
+    }
+
+    // 6. Institutional Enquiries (Strict PII Isolation: public write-only dropbox, admin-only read/triage)
+    match /enquiries/{enquiryId} {
+      allow get: if isVerifiedUser() && isValidId(enquiryId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().internalNotes == '' &&
+        incoming().emailNotificationSent == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().email == existing().email &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'internalNotes', 'emailNotificationSent', 'updatedAt'
+        ]) &&
+        (existing().status != 'archived' || isAdmin()) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(enquiryId) && isAdmin();
+    }
+
+    // 7. Authorised Admin Role Registry
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (
+        request.auth.uid == adminId ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(adminId) && isAdmin();
+    }
+
+    // 8. Commercial Handover & External Platform Pack (Strictly Admin-Only)
+    match /handoverConfig/{docId} {
+      allow get: if isVerifiedUser() && isValidId(docId) && docId == 'commercial' && isAdmin();
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        docId == 'commercial' &&
+        isValidHandoverConfig(incoming()) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        docId == 'commercial' &&
+        isValidHandoverConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'domainName', 'domainRegistrar', 'domainRenewalDate', 'hostingProvider',
+          'sslStatus', 'annualRenewalFeeMyr', 'backupSchedule', 'securityArrangements',
+          'moodleHostingMode', 'moodleAdminOwner', 'moodleCostNote', 'moodleHandoverStatus',
+          'classroomAdminOwner', 'classroomCostNote', 'classroomHandoverStatus',
+          'youtubeAdminOwner', 'youtubeCostNote', 'youtubeHandoverStatus',
+          'linkedinAdminOwner', 'linkedinCostNote', 'linkedinHandoverStatus',
+          'confirmDomainOwnership', 'confirmContentOwnership', 'confirmAdminAccessHandover',
+          'confirmRenewalFeesDisclosed', 'confirmSelfEditableProgrammes',
+          'confirmNoCompulsoryMaintenance', 'confirmBackupAndSecurity',
+          'quotationReference', 'supplierName', 'handoverNotes',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // 9. Phase 2 Feature Flags (Public single-doc read 'modules', Admin-only writes)
+    match /phase2Settings/{docId} {
+      allow get: if isValidId(docId) && docId == 'modules';
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        docId == 'modules' &&
+        isValidPhase2Settings(incoming()) &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        docId == 'modules' &&
+        isValidPhase2Settings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'enableEventBooking', 'enablePaidEnrolment', 'enableCertificateVerification',
+          'billingCurrency', 'invoicePrefix', 'bankTransferInstructions',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // 10. Phase 2 Event Seat Bookings (Public write-only dropbox, Admin-only read/triage)
+    match /bookings/{bookingId} {
+      allow get: if isVerifiedUser() && isValidId(bookingId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isValidEventBooking(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().internalNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(bookingId) &&
+        isValidEventBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().email == existing().email &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'internalNotes', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(bookingId) && isAdmin();
+    }
+
+    // 11. Phase 2 Paid Course Enrolments (Public write-only dropbox, Admin-only read/triage)
+    match /enrolments/{enrolmentId} {
+      allow get: if isVerifiedUser() && isValidId(enrolmentId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(enrolmentId) &&
+        isValidCourseEnrolment(incoming()) &&
+        incoming().status == 'pending_payment' &&
+        incoming().paymentStatus == 'unpaid' &&
+        incoming().internalNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(enrolmentId) &&
+        isValidCourseEnrolment(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().email == existing().email &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'internalNotes', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(enrolmentId) && isAdmin();
+    }
+
+    // 12. Phase 2 Verifiable Certificates (Public exact-ID get only, NEVER public list; Admin-only issuance/revocation)
+    match /certificates/{certificateId} {
+      allow get: if isValidCertificateId(certificateId);
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidCertificateId(certificateId) &&
+        isValidCertificate(incoming(), certificateId) &&
+        incoming().status == 'valid' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidCertificateId(certificateId) &&
+        isValidCertificate(incoming(), certificateId) &&
+        incoming().certificateId == existing().certificateId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'accreditationNote', 'updatedAt', 'issuedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidCertificateId(certificateId) && isAdmin();
+    }
+
+    // 13. Interactive Newsletter Subscribers (Strict PII Isolation: public create-only dropbox, admin-only read/manage)
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidNewsletterSubscriber(incoming()) &&
+        incoming().status == 'subscribed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(subscriberId) &&
+        isValidNewsletterSubscriber(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email &&
+        incoming().sourceIssueId == existing().sourceIssueId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'preferredTopics', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+    }
+
+    // 14. Interactive Newsletter Poll Votes & Reader Feedback (Public append-only dropbox, admin-only read/delete)
+    match /newsletterFeedback/{feedbackId} {
+      allow get: if isVerifiedUser() && isValidId(feedbackId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidId(feedbackId) &&
+        isValidNewsletterFeedback(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(feedbackId) && isAdmin();
+    }
+  }
+}
