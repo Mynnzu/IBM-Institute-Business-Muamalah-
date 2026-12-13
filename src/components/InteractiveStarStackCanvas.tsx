@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   PLATE_LAYER_SPECS,
   SERVICE_PLATES,
-  clampDragYaw,
+  clampPitchTilt,
   computeActiveAxisSpan,
   computeCameraTarget,
   computePlateTargetY,
@@ -14,6 +14,8 @@ import {
   isSoftwareWebGLRenderer,
   isWebGLAvailable,
   resolvePlateTagPositions,
+  stepInertialRotation,
+  stepSpringScalar,
   stepTraceProgress,
   type PlateLayerSpec,
   type PlateTagCoord,
@@ -402,7 +404,12 @@ export function InteractiveStarStackCanvas({
     width: 440,
     height: 330,
   });
-  const [tagCoords, setTagCoords] = useState<PlateTagCoord[]>(() => [
+
+  // Direct DOM refs for 60–120fps compositor-only tag & leader-line updates (zero React setState in rAF)
+  const tagButtonRefs = useRef<Array<HTMLButtonElement | null>>([null, null, null]);
+  const leaderPolylineRefs = useRef<Array<SVGPolylineElement | null>>([null, null, null]);
+  const leaderDotRefs = useRef<Array<SVGCircleElement | null>>([null, null, null]);
+  const smoothedTagsRef = useRef<PlateTagCoord[]>([
     { anchorX: 312, anchorY: 108, tagY: 108 },
     { anchorX: 326, anchorY: 158, tagY: 158 },
     { anchorX: 340, anchorY: 208, tagY: 208 },
@@ -489,7 +496,6 @@ export function InteractiveStarStackCanvas({
         antialias: !isSoftwareGl,
         powerPreference: 'high-performance',
         alpha: true,
-        preserveDrawingBuffer: true,
       });
     } catch {
       setWebglSupported(false);
@@ -666,9 +672,12 @@ export function InteractiveStarStackCanvas({
       edgeMat: THREE.MeshStandardMaterial;
       traceUniforms: TraceUniforms;
       currentY: number;
+      velocityY: number;
       currentTwistY: number;
       currentEnv: number;
       currentEmissive: number;
+      currentMetalness: number;
+      currentRoughness: number;
       traceProgress: number;
       patternGlow: number;
     }
@@ -923,9 +932,12 @@ export function InteractiveStarStackCanvas({
         edgeMat,
         traceUniforms,
         currentY: restY[idx] + startSpread,
+        velocityY: 0,
         currentTwistY: 0,
         currentEnv: 0.26,
         currentEmissive: 0,
+        currentMetalness: 0.44,
+        currentRoughness: 0.46,
         traceProgress: initiallyHighlighted ? 1 : 0,
         patternGlow: initiallyHighlighted ? 1 : 0,
       };
@@ -941,14 +953,23 @@ export function InteractiveStarStackCanvas({
     let renderBusy = false;
     let renderDirty = false;
     let lastTickMs = performance.now();
+    let wasPausedOutOfView = false;
 
+    const IDLE_ROTATION_SPEED = 0.28; // Calm, hypnotic sculptural turn (rad/s)
     let idlePhase = 0;
-    let currentIdleYaw = 0;
+    let idleMotionWeight = 1;
+    let currentYaw = 0.24;
+    let angularVelocity = IDLE_ROTATION_SPEED;
+    let pendingDragDeltaRad = 0;
+    let currentPitchOffset = 0;
+    let targetDragPitch = 0;
+    let hoverParallaxX = 0;
+    let hoverParallaxY = 0;
+    let currentParallaxX = 0;
+    let currentParallaxY = 0;
     let currentIdlePitch = 0;
     let currentIdleRoll = 0;
     let currentFloatY = 0;
-    let currentDragYaw = 0;
-    let targetDragYaw = 0;
     let currentAxisLinkOpacity = 0;
     let currentAxisLinkEmissive = 0;
     let currentAxisLinkCenterY = 0;
@@ -956,9 +977,20 @@ export function InteractiveStarStackCanvas({
     let isDragging = false;
     let pointerDownX = 0;
     let pointerDownY = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
     let pointerMovedMax = 0;
     let touchIntent: 'none' | 'horizontal' | 'vertical' = 'none';
-    let lastTagsKey = '';
+
+    let cachedRect = container.getBoundingClientRect();
+    let cachedWidth = Math.max(container.clientWidth, 280);
+    let cachedHeight = Math.max(container.clientHeight, 210);
+
+    const refreshCachedRect = () => {
+      cachedRect = container.getBoundingClientRect();
+      cachedWidth = Math.max(container.clientWidth, 1);
+      cachedHeight = Math.max(container.clientHeight, 1);
+    };
 
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
@@ -989,9 +1021,9 @@ export function InteractiveStarStackCanvas({
       timerId = window.setTimeout(poll, 5);
     };
 
-    const updateProjectedTags = () => {
-      const cw = container.clientWidth;
-      const ch = container.clientHeight;
+    const updateProjectedTags = (deltaSec: number, instant = false) => {
+      const cw = cachedWidth;
+      const ch = cachedHeight;
       if (cw <= 0 || ch <= 0) return;
 
       starRoot.updateMatrixWorld(true);
@@ -1007,14 +1039,45 @@ export function InteractiveStarStackCanvas({
         _projVec.project(camera);
         const rawX = Math.max(cw * 0.52, Math.min(cw - 44, ((_projVec.x + 1) / 2) * cw));
         const rawY = ((-_projVec.y + 1) / 2) * ch;
-        rawAnchors.push({ x: Math.round(rawX), y: Math.round(rawY) });
+        rawAnchors.push({ x: rawX, y: rawY });
       }
 
       const resolved = resolvePlateTagPositions(rawAnchors, ch, 32, 22);
-      const nextKey = resolved.map((r) => `${r.anchorX},${r.anchorY},${r.tagY}`).join('|');
-      if (nextKey !== lastTagsKey) {
-        lastTagsKey = nextKey;
-        setTagCoords(resolved);
+      const smoothed = smoothedTagsRef.current;
+      const tagEdgeX = cw - 34;
+
+      for (let i = 0; i < resolved.length; i += 1) {
+        const target = resolved[i];
+        const prev = smoothed[i] ?? target;
+        const anchorX = instant
+          ? target.anchorX
+          : THREE.MathUtils.damp(prev.anchorX, target.anchorX, 18, deltaSec);
+        const anchorY = instant
+          ? target.anchorY
+          : THREE.MathUtils.damp(prev.anchorY, target.anchorY, 18, deltaSec);
+        const tagY = instant
+          ? target.tagY
+          : THREE.MathUtils.damp(prev.tagY, target.tagY, 18, deltaSec);
+
+        smoothed[i] = { anchorX, anchorY, tagY };
+
+        const elbowX = Math.max(anchorX + 6, tagEdgeX - 10);
+        const poly = leaderPolylineRefs.current[i];
+        if (poly) {
+          poly.setAttribute(
+            'points',
+            `${anchorX.toFixed(2)},${anchorY.toFixed(2)} ${elbowX.toFixed(2)},${tagY.toFixed(2)} ${tagEdgeX.toFixed(2)},${tagY.toFixed(2)}`
+          );
+        }
+        const dot = leaderDotRefs.current[i];
+        if (dot) {
+          dot.setAttribute('cx', anchorX.toFixed(2));
+          dot.setAttribute('cy', anchorY.toFixed(2));
+        }
+        const btn = tagButtonRefs.current[i];
+        if (btn) {
+          btn.style.transform = `translate3d(0, ${tagY.toFixed(2)}px, 0) translateY(-50%)`;
+        }
       }
     };
 
@@ -1023,63 +1086,65 @@ export function InteractiveStarStackCanvas({
       const hasHighlights = highlighted.length > 0;
       const targetsY = computePlateTargetY(highlighted);
 
-      let needsMoreFrames = false;
+      let needsMoreFrames = true;
 
       // Advance one-time slide-together entry animation (< 1s)
       let introSpreadFactor = 0;
       if (introProgress < 1) {
         introProgress = Math.min(1, introProgress + deltaSec / ENTRY_DURATION_SEC);
         introSpreadFactor = 1 - easeOutCubic(introProgress);
-        if (introProgress < 1) {
-          needsMoreFrames = true;
-        } else {
+        if (introProgress >= 1) {
           introPlayedRef.current = true;
         }
       }
 
-      // Continuous calm sculptural motion (only pauses during active drag, resuming immediately on release)
-      const shouldIdleMove = !isDragging;
+      // Smoothly blend idle sculptural motion weight instead of abruptly snapping on drag
+      idleMotionWeight = THREE.MathUtils.damp(
+        idleMotionWeight,
+        isDragging ? 0.15 : 1.0,
+        5.5,
+        deltaSec
+      );
+      idlePhase += deltaSec * (0.25 + 0.75 * idleMotionWeight);
 
-      if (shouldIdleMove) {
-        idlePhase += deltaSec;
-        currentIdleYaw += deltaSec * 0.36;
-        const quarter = Math.PI / 2;
-        if (currentIdleYaw > quarter * 100) {
-          currentIdleYaw %= quarter;
-        }
-        currentIdlePitch = Math.sin(idlePhase * 1.0) * 0.08;
-        currentIdleRoll = Math.cos(idlePhase * 0.75) * 0.045;
-        currentFloatY = Math.sin(idlePhase * 1.25) * 0.04;
-        needsMoreFrames = true;
-      }
+      // Silky 360-degree rotation with inertial coasting on drag release (no snap-back)
+      const rotStep = stepInertialRotation(
+        currentYaw,
+        angularVelocity,
+        isDragging,
+        pendingDragDeltaRad,
+        IDLE_ROTATION_SPEED,
+        deltaSec
+      );
+      currentYaw = rotStep.yaw;
+      angularVelocity = rotStep.angularVelocity;
+      pendingDragDeltaRad = 0;
 
+      // Subtle damped hover parallax & bounded vertical drag tilt
       if (!isDragging) {
-        targetDragYaw = 0;
+        targetDragPitch = 0;
       }
-      if (Math.abs(currentDragYaw - targetDragYaw) > 0.0006) {
-        const lambda = isDragging ? 18 : 6.0;
-        currentDragYaw = THREE.MathUtils.damp(currentDragYaw, targetDragYaw, lambda, deltaSec);
-        if (Math.abs(currentDragYaw - targetDragYaw) > 0.0006) {
-          needsMoreFrames = true;
-        } else {
-          currentDragYaw = targetDragYaw;
-        }
-      }
+      currentPitchOffset = THREE.MathUtils.damp(
+        currentPitchOffset,
+        targetDragPitch,
+        isDragging ? 14 : 5.5,
+        deltaSec
+      );
+      currentParallaxX = THREE.MathUtils.damp(currentParallaxX, hoverParallaxX, 5.0, deltaSec);
+      currentParallaxY = THREE.MathUtils.damp(currentParallaxY, hoverParallaxY, 5.0, deltaSec);
+
+      const targetIdlePitch = Math.sin(idlePhase * 0.9) * 0.065 * idleMotionWeight;
+      const targetIdleRoll = Math.cos(idlePhase * 0.68) * 0.036 * idleMotionWeight;
+      const targetFloatY = Math.sin(idlePhase * 1.15) * 0.036 * idleMotionWeight;
+      currentIdlePitch = THREE.MathUtils.damp(currentIdlePitch, targetIdlePitch, 6.0, deltaSec);
+      currentIdleRoll = THREE.MathUtils.damp(currentIdleRoll, targetIdleRoll, 6.0, deltaSec);
+      currentFloatY = THREE.MathUtils.damp(currentFloatY, targetFloatY, 6.0, deltaSec);
 
       // Smooth top-down inspection tilt when any plate is active
-      const camTarget = computeCameraTarget(hasHighlights, container.clientWidth < 380);
-      currentCamY = THREE.MathUtils.damp(currentCamY, camTarget.y, 5.5, deltaSec);
-      currentCamZ = THREE.MathUtils.damp(currentCamZ, camTarget.z, 5.5, deltaSec);
-      if (
-        Math.abs(currentCamY - camTarget.y) > 0.001 ||
-        Math.abs(currentCamZ - camTarget.z) > 0.001
-      ) {
-        needsMoreFrames = true;
-      } else {
-        currentCamY = camTarget.y;
-        currentCamZ = camTarget.z;
-      }
-      camera.position.set(0, currentCamY, currentCamZ);
+      const camTarget = computeCameraTarget(hasHighlights, cachedWidth < 380);
+      currentCamY = THREE.MathUtils.damp(currentCamY, camTarget.y, 5.8, deltaSec);
+      currentCamZ = THREE.MathUtils.damp(currentCamZ, camTarget.z, 5.8, deltaSec);
+      camera.position.set(currentParallaxX * 0.14, currentCamY, currentCamZ);
       camera.lookAt(0, -0.02, 0);
 
       // Desktop-only soft cursor light (disabled on < 1024px)
@@ -1088,41 +1153,33 @@ export function InteractiveStarStackCanvas({
       cursorLight.position.x = THREE.MathUtils.damp(
         cursorLight.position.x,
         pointerLightTargetPos.x,
-        14,
+        12,
         deltaSec
       );
       cursorLight.position.y = THREE.MathUtils.damp(
         cursorLight.position.y,
         pointerLightTargetPos.y,
-        14,
+        12,
         deltaSec
       );
       cursorLight.position.z = THREE.MathUtils.damp(
         cursorLight.position.z,
         pointerLightTargetPos.z,
-        14,
+        12,
         deltaSec
       );
       cursorLight.intensity = THREE.MathUtils.damp(
         cursorLight.intensity,
         targetCursorIntensity,
-        12,
+        10,
         deltaSec
       );
-      if (
-        Math.abs(cursorLight.intensity - targetCursorIntensity) > 0.015 ||
-        (pointerLightActive &&
-          (Math.abs(cursorLight.position.x - pointerLightTargetPos.x) > 0.004 ||
-            Math.abs(cursorLight.position.y - pointerLightTargetPos.y) > 0.004))
-      ) {
-        needsMoreFrames = true;
-      }
 
       starRoot.position.y = 0.06 + currentFloatY;
       starRoot.rotation.set(
-        currentIdlePitch,
-        0.24 + currentIdleYaw + currentDragYaw,
-        currentIdleRoll
+        currentIdlePitch + currentPitchOffset + currentParallaxY * 0.055,
+        currentYaw,
+        currentIdleRoll - currentParallaxX * 0.045
       );
 
       const shadowScale = 1 - currentFloatY * 0.35;
@@ -1133,12 +1190,10 @@ export function InteractiveStarStackCanvas({
         const isTargetActive = highlighted.includes(node.plateIndex);
         const isTargetDimmed = hasHighlights && !isTargetActive;
 
-        const idleWaveOffsetY = shouldIdleMove
-          ? Math.sin(idlePhase * 1.45 - i * 0.95) * 0.042
-          : 0;
-        const targetTwistY = shouldIdleMove
-          ? Math.sin(idlePhase * 0.95 + i * 1.15) * 0.16
-          : 0;
+        const idleWaveOffsetY =
+          Math.sin(idlePhase * 1.3 - i * 0.95) * 0.034 * idleMotionWeight;
+        const targetTwistY =
+          Math.sin(idlePhase * 0.85 + i * 1.15) * 0.125 * idleMotionWeight;
         const introOffsetY = (1 - i) * INITIAL_ENTRY_SPREAD * introSpreadFactor;
 
         const targetY = targetsY[i] + idleWaveOffsetY + introOffsetY;
@@ -1152,21 +1207,46 @@ export function InteractiveStarStackCanvas({
         const targetFaceEnv = isTargetDimmed ? 0.08 : 0.16;
         const targetEdgeEnv = isTargetDimmed ? 0.14 : isTargetActive ? 0.36 : 0.26;
         const targetEmissive = isTargetActive ? 0.13 : 0;
+        const targetMetalness = isTargetDimmed ? 0.22 : isTargetActive ? 0.5 : 0.44;
+        const targetRoughness = isTargetDimmed ? 0.72 : isTargetActive ? 0.4 : 0.46;
         const targetGlow = isTargetActive ? 1 : 0;
 
-        const factor = 1 - Math.exp(-9.5 * deltaSec);
-        node.currentY = THREE.MathUtils.damp(node.currentY, targetY, 9.5, deltaSec);
+        // Second-order critically damped spring for tactile, weighty vertical separation
+        const springY = stepSpringScalar(
+          node.currentY,
+          node.velocityY,
+          targetY,
+          130,
+          19,
+          deltaSec
+        );
+        node.currentY = springY.value;
+        node.velocityY = springY.velocity;
+
+        const factor = 1 - Math.exp(-8.5 * deltaSec);
         node.currentTwistY = THREE.MathUtils.damp(
           node.currentTwistY,
           targetTwistY,
-          8.5,
+          7.5,
           deltaSec
         );
-        node.currentEnv = THREE.MathUtils.damp(node.currentEnv, targetEdgeEnv, 9.5, deltaSec);
+        node.currentEnv = THREE.MathUtils.damp(node.currentEnv, targetEdgeEnv, 8.5, deltaSec);
         node.currentEmissive = THREE.MathUtils.damp(
           node.currentEmissive,
           targetEmissive,
-          9.5,
+          8.5,
+          deltaSec
+        );
+        node.currentMetalness = THREE.MathUtils.damp(
+          node.currentMetalness,
+          targetMetalness,
+          8.5,
+          deltaSec
+        );
+        node.currentRoughness = THREE.MathUtils.damp(
+          node.currentRoughness,
+          targetRoughness,
+          8.5,
           deltaSec
         );
 
@@ -1178,7 +1258,7 @@ export function InteractiveStarStackCanvas({
           false,
           0.8
         );
-        node.patternGlow = THREE.MathUtils.damp(node.patternGlow, targetGlow, 10, deltaSec);
+        node.patternGlow = THREE.MathUtils.damp(node.patternGlow, targetGlow, 9.5, deltaSec);
 
         node.faceMat.color.lerp(targetFace, factor);
         node.sideMat.color.lerp(targetSide, factor);
@@ -1186,21 +1266,9 @@ export function InteractiveStarStackCanvas({
         node.faceMat.envMapIntensity = THREE.MathUtils.damp(
           node.faceMat.envMapIntensity,
           targetFaceEnv,
-          9.5,
+          8.5,
           deltaSec
         );
-
-        const targetTrace = isTargetActive ? 1 : 0;
-        if (
-          Math.abs(node.currentY - targetY) > 0.0008 ||
-          Math.abs(node.currentTwistY - targetTwistY) > 0.0008 ||
-          Math.abs(node.currentEmissive - targetEmissive) > 0.002 ||
-          Math.abs(node.currentEnv - targetEdgeEnv) > 0.005 ||
-          Math.abs(node.traceProgress - targetTrace) > 0.002 ||
-          Math.abs(node.patternGlow - targetGlow) > 0.005
-        ) {
-          needsMoreFrames = true;
-        }
 
         node.traceUniforms.uTraceProgress.value = node.traceProgress;
         node.traceUniforms.uPatternGlow.value = node.patternGlow;
@@ -1209,8 +1277,8 @@ export function InteractiveStarStackCanvas({
         node.group.rotation.y = node.currentTwistY;
         node.edgeMat.envMapIntensity = node.currentEnv;
         node.edgeMat.emissiveIntensity = node.currentEmissive;
-        node.edgeMat.metalness = isTargetDimmed ? 0.22 : isTargetActive ? 0.5 : 0.44;
-        node.edgeMat.roughness = isTargetDimmed ? 0.72 : isTargetActive ? 0.4 : 0.46;
+        node.edgeMat.metalness = node.currentMetalness;
+        node.edgeMat.roughness = node.currentRoughness;
       }
 
       // Update Central Gold Axis Spine so it always spans smoothly from bottom plinth to top finial
@@ -1237,34 +1305,27 @@ export function InteractiveStarStackCanvas({
       currentAxisLinkOpacity = THREE.MathUtils.damp(
         currentAxisLinkOpacity,
         targetLinkOpacity,
-        10,
+        9.5,
         deltaSec
       );
       currentAxisLinkEmissive = THREE.MathUtils.damp(
         currentAxisLinkEmissive,
         targetLinkEmissive,
-        10,
+        9.5,
         deltaSec
       );
       currentAxisLinkCenterY = THREE.MathUtils.damp(
         currentAxisLinkCenterY,
         targetLinkCenterY,
-        11,
+        10.5,
         deltaSec
       );
       currentAxisLinkLength = THREE.MathUtils.damp(
         currentAxisLinkLength,
         targetLinkLength,
-        11,
+        10.5,
         deltaSec
       );
-      if (
-        Math.abs(currentAxisLinkOpacity - targetLinkOpacity) > 0.005 ||
-        Math.abs(currentAxisLinkCenterY - targetLinkCenterY) > 0.001 ||
-        Math.abs(currentAxisLinkLength - targetLinkLength) > 0.001
-      ) {
-        needsMoreFrames = true;
-      }
 
       const showLink = currentAxisLinkOpacity > 0.02;
       axisLinkMesh.visible = showLink;
@@ -1285,7 +1346,10 @@ export function InteractiveStarStackCanvas({
     };
 
     const requestRender = () => {
-      if (disposed || !inViewportRef.current) return;
+      if (disposed || !inViewportRef.current) {
+        wasPausedOutOfView = true;
+        return;
+      }
       if (renderBusy) {
         renderDirty = true;
         return;
@@ -1294,17 +1358,24 @@ export function InteractiveStarStackCanvas({
       rafId = requestAnimationFrame((nowMs) => {
         if (disposed) return;
         renderDirty = false;
-        const deltaSec = Math.min(Math.max((nowMs - lastTickMs) / 1000, 0.001), 0.05);
+        if (wasPausedOutOfView) {
+          wasPausedOutOfView = false;
+          lastTickMs = nowMs;
+        }
+        const rawDeltaSec = (nowMs - lastTickMs) / 1000;
+        const deltaSec = Math.min(Math.max(rawDeltaSec, 0.001), 0.04);
         lastTickMs = nowMs;
 
         const keepGoing = stepSimulation(deltaSec);
         renderer.render(scene, camera);
-        updateProjectedTags();
+        updateProjectedTags(deltaSec, false);
 
         const finishFrame = () => {
           renderBusy = false;
           if (!disposed && inViewportRef.current && (renderDirty || keepGoing)) {
             requestRender();
+          } else if (!inViewportRef.current) {
+            wasPausedOutOfView = true;
           }
         };
 
@@ -1320,11 +1391,19 @@ export function InteractiveStarStackCanvas({
     lastTickMs = performance.now();
     stepSimulation(0.016);
     renderer.render(scene, camera);
-    updateProjectedTags();
+    updateProjectedTags(0.016, true);
     requestRender();
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTickMs = performance.now();
+        requestRender();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const pickPlateAt = (clientX: number, clientY: number): ServicePlateIndex | null => {
-      const rect = renderer.domElement.getBoundingClientRect();
+      const rect = cachedRect;
       if (rect.width <= 0 || rect.height <= 0) return null;
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1341,10 +1420,12 @@ export function InteractiveStarStackCanvas({
         typeof window !== 'undefined' &&
         window.innerWidth >= 1024
       ) {
-        const rect = container.getBoundingClientRect();
+        const rect = cachedRect;
         if (rect.width > 0 && rect.height > 0) {
-          const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-          const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+          const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+          const ny = Math.max(-1, Math.min(1, -((event.clientY - rect.top) / rect.height) * 2 + 1));
+          hoverParallaxX = nx;
+          hoverParallaxY = ny;
           pointerLightTargetPos.set(
             Math.max(-1.6, Math.min(1.6, nx * 1.45)),
             Math.max(0.2, Math.min(1.65, 0.72 + ny * 0.55)),
@@ -1355,19 +1436,26 @@ export function InteractiveStarStackCanvas({
         }
       } else {
         pointerLightActive = false;
+        hoverParallaxX = 0;
+        hoverParallaxY = 0;
       }
     };
 
     const onContainerPointerLeave = () => {
       pointerLightActive = false;
+      hoverParallaxX = 0;
+      hoverParallaxY = 0;
       requestRender();
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 && event.pointerType === 'mouse') return;
+      refreshCachedRect();
       isDragging = true;
       pointerDownX = event.clientX;
       pointerDownY = event.clientY;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
       pointerMovedMax = 0;
       touchIntent = event.pointerType === 'mouse' ? 'horizontal' : 'none';
       callbacksRef.current.onUserInteract();
@@ -1379,26 +1467,31 @@ export function InteractiveStarStackCanvas({
 
     const onPointerMove = (event: PointerEvent) => {
       if (isDragging) {
-        const dx = event.clientX - pointerDownX;
-        const dy = event.clientY - pointerDownY;
-        const dist = Math.hypot(dx, dy);
+        const totalDx = event.clientX - pointerDownX;
+        const totalDy = event.clientY - pointerDownY;
+        const dist = Math.hypot(totalDx, totalDy);
         if (dist > pointerMovedMax) pointerMovedMax = dist;
 
+        const stepDx = event.clientX - lastPointerX;
+        const stepDy = event.clientY - lastPointerY;
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+
         if (touchIntent === 'none' && dist > 6) {
-          touchIntent = Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
+          touchIntent = Math.abs(totalDx) >= Math.abs(totalDy) ? 'horizontal' : 'vertical';
         }
 
         if (touchIntent === 'vertical') {
           isDragging = false;
-          targetDragYaw = 0;
+          targetDragPitch = 0;
           requestRender();
           return;
         }
 
         if (touchIntent === 'horizontal') {
-          const rect = renderer.domElement.getBoundingClientRect();
-          const normalized = dx / Math.max(rect.width * 0.42, 120);
-          targetDragYaw = clampDragYaw(normalized * (Math.PI / 6));
+          const baseWidth = Math.max(cachedRect.width, 220);
+          pendingDragDeltaRad += (stepDx / baseWidth) * Math.PI * 1.45;
+          targetDragPitch = clampPitchTilt(targetDragPitch + (stepDy / baseWidth) * 0.75);
           requestRender();
         }
         return;
@@ -1406,7 +1499,7 @@ export function InteractiveStarStackCanvas({
 
       if (event.pointerType === 'mouse') {
         const now = performance.now();
-        if (now - lastHoverCheckMs < 40) return;
+        if (now - lastHoverCheckMs < 48) return;
         lastHoverCheckMs = now;
         const hit = pickPlateAt(event.clientX, event.clientY);
         renderer.domElement.style.cursor = hit !== null ? 'pointer' : 'grab';
@@ -1418,13 +1511,14 @@ export function InteractiveStarStackCanvas({
       if (!isDragging) return;
       const wasTap = pointerMovedMax < 6;
       isDragging = false;
-      targetDragYaw = 0;
+      targetDragPitch = 0;
       touchIntent = 'none';
       if (event.pointerType === 'mouse') {
         renderer.domElement.style.cursor = 'grab';
       }
 
       if (wasTap) {
+        refreshCachedRect();
         const hit = pickPlateAt(event.clientX, event.clientY);
         if (hit !== null) {
           callbacksRef.current.onUserInteract();
@@ -1436,7 +1530,7 @@ export function InteractiveStarStackCanvas({
 
     const onPointerCancel = () => {
       isDragging = false;
-      targetDragYaw = 0;
+      targetDragPitch = 0;
       touchIntent = 'none';
       renderer.domElement.style.cursor = 'grab';
       requestRender();
@@ -1448,6 +1542,10 @@ export function InteractiveStarStackCanvas({
       }
     };
 
+    const onWindowScrollOrResize = () => {
+      refreshCachedRect();
+    };
+
     const canvasEl = renderer.domElement;
     container.addEventListener('pointermove', onContainerPointerMove, { passive: true });
     container.addEventListener('pointerleave', onContainerPointerLeave);
@@ -1455,6 +1553,8 @@ export function InteractiveStarStackCanvas({
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerCancel, { passive: true });
+    window.addEventListener('scroll', onWindowScrollOrResize, { passive: true });
+    window.addEventListener('resize', onWindowScrollOrResize, { passive: true });
     canvasEl.addEventListener('pointerleave', onPointerLeave);
 
     let lastW = Math.round(width);
@@ -1466,6 +1566,7 @@ export function InteractiveStarStackCanvas({
             if (!rect || rect.width <= 0 || rect.height <= 0) return;
             const nw = Math.round(rect.width);
             const nh = Math.round(rect.height);
+            refreshCachedRect();
             if (nw === lastW && nh === lastH) return;
             lastW = nw;
             lastH = nh;
@@ -1485,7 +1586,7 @@ export function InteractiveStarStackCanvas({
             );
             renderer.setSize(rect.width, rect.height, false);
             renderer.render(scene, camera);
-            updateProjectedTags();
+            updateProjectedTags(0.016, true);
           })
         : null;
     resizeObserver?.observe(container);
@@ -1496,12 +1597,15 @@ export function InteractiveStarStackCanvas({
       cancelAnimationFrame(rafId);
       clearTimeout(timerId);
       resizeObserver?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       container.removeEventListener('pointermove', onContainerPointerMove);
       container.removeEventListener('pointerleave', onContainerPointerLeave);
       canvasEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('scroll', onWindowScrollOrResize);
+      window.removeEventListener('resize', onWindowScrollOrResize);
       canvasEl.removeEventListener('pointerleave', onPointerLeave);
       canvasEl.removeEventListener('webglcontextlost', onContextLost);
 
@@ -1538,15 +1642,18 @@ export function InteractiveStarStackCanvas({
         <>
           <div ref={canvasMountRef} aria-hidden="true" className="w-full h-full" />
 
-          {/* Thin SVG leader lines from each stepped plate rim to its "01", "02", "03" tag */}
+          {/* Thin SVG leader lines updated imperatively for zero-jank 60–120fps tracking */}
           <svg
             aria-hidden="true"
             viewBox={`0 0 ${stageSize.width} ${stageSize.height}`}
             className="pointer-events-none absolute inset-0 z-10 w-full h-full"
           >
             {SERVICE_PLATES.map((meta, idx) => {
-              const coord = tagCoords[idx];
-              if (!coord) return null;
+              const coord = smoothedTagsRef.current[idx] ?? {
+                anchorX: 312,
+                anchorY: 108 + idx * 50,
+                tagY: 108 + idx * 50,
+              };
               const isActive = highlightedPlates.includes(meta.plateIndex);
               const isDimmed = hasAnyHighlight && !isActive;
               const tagEdgeX = stageSize.width - 34;
@@ -1555,6 +1662,9 @@ export function InteractiveStarStackCanvas({
               return (
                 <g key={`leader-${meta.cardIndex}`}>
                   <polyline
+                    ref={(el) => {
+                      leaderPolylineRefs.current[idx] = el;
+                    }}
                     points={`${coord.anchorX},${coord.anchorY} ${elbowX},${coord.tagY} ${tagEdgeX},${coord.tagY}`}
                     fill="none"
                     stroke={isDimmed ? '#94A3B8' : '#8A6D1D'}
@@ -1564,6 +1674,9 @@ export function InteractiveStarStackCanvas({
                     strokeLinejoin="round"
                   />
                   <circle
+                    ref={(el) => {
+                      leaderDotRefs.current[idx] = el;
+                    }}
                     cx={coord.anchorX}
                     cy={coord.anchorY}
                     r={isActive ? 2.5 : 1.9}
@@ -1575,16 +1688,22 @@ export function InteractiveStarStackCanvas({
             })}
           </svg>
 
-          {/* Small HTML tags "01", "02", "03" matching the card numbers */}
+          {/* Small HTML tags "01", "02", "03" positioned via GPU-composited translate3d */}
           {SERVICE_PLATES.map((meta, idx) => {
-            const coord = tagCoords[idx];
-            if (!coord) return null;
+            const coord = smoothedTagsRef.current[idx] ?? {
+              anchorX: 312,
+              anchorY: 108 + idx * 50,
+              tagY: 108 + idx * 50,
+            };
             const isActive = highlightedPlates.includes(meta.plateIndex);
             const isSelected = selectedPlate === meta.plateIndex || isActive;
 
             return (
               <button
                 key={meta.cardIndex}
+                ref={(el) => {
+                  tagButtonRefs.current[idx] = el;
+                }}
                 type="button"
                 aria-pressed={isSelected}
                 aria-label={`${meta.cardIndex} ${meta.title}: highlight plate in 3D diagram`}
@@ -1604,10 +1723,10 @@ export function InteractiveStarStackCanvas({
                 onBlur={() => onHoverPlate(null)}
                 style={{
                   right: '2px',
-                  top: `${coord.tagY}px`,
-                  transform: 'translateY(-50%)',
+                  top: '0px',
+                  transform: `translate3d(0, ${coord.tagY}px, 0) translateY(-50%)`,
                 }}
-                className={`absolute z-20 inline-flex items-center justify-center rounded-[4px] border px-2 py-1 text-xs font-semibold tabular-nums whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2545] focus-visible:outline-offset-2 ${
+                className={`absolute z-20 will-change-transform inline-flex items-center justify-center rounded-[4px] border px-2 py-1 text-xs font-semibold tabular-nums whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2545] focus-visible:outline-offset-2 ${
                   isActive
                     ? 'border-[#8A6D1D] bg-[#8A6D1D] text-white shadow-sm'
                     : 'border-[#CBD5E1] bg-white/95 text-[#8A6D1D] hover:border-[#8A6D1D]'

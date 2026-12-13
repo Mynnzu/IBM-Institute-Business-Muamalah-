@@ -1,15 +1,17 @@
 import { ArrowRight, BookOpen, Calendar, GraduationCap } from 'lucide-react';
-import { FOUR_PILLARS, HOME_CONTENT } from '../data/instituteData';
+import { FOUR_PILLARS, HOME_CONTENT, TRAINING_CATEGORIES } from '../data/instituteData';
 import { useContentStore } from '../lib/contentStore';
 import { Link } from '../lib/router';
 import { CoreServiceAreasSection } from '../components/CoreServiceAreasSection';
 import { FaqAccordionSection } from '../components/FaqAccordionSection';
 import { GeometricStarPattern } from '../components/GeometricStarPattern';
+import { HomeHeroShowcase } from '../components/HomeHeroShowcase';
 import { HomeNewsletterTeaser } from '../components/HomeNewsletterTeaser';
+import { SectorEcosystemExplorer } from '../components/SectorEcosystemExplorer';
 import { SocialIcon } from '../components/SocialIcon';
 
 export function HomePage() {
-  const { siteIdentity, events, knowledgeItems, selectedAudience } = useContentStore();
+  const { siteIdentity, events, knowledgeItems, programmes, selectedAudience } = useContentStore();
   const leadEvent = events[0];
   const featuredItems = knowledgeItems.slice(0, 3);
   const primaryCtaPath = selectedAudience
@@ -23,72 +25,113 @@ export function HomePage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-[#DCE1E7] bg-white [clip-path:inset(0)]">
         <GeometricStarPattern fixed />
-        <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8 py-16 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            <div className="lg:col-span-7 flex flex-col justify-center">
-              <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#8A6D1D]">
-                {siteIdentity.fullName}
-              </p>
-              <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[2.95rem] font-semibold leading-[1.12] tracking-[-0.01em] text-[#0F1D30] [text-wrap:balance]">
-                {siteIdentity.tagline}
-              </h1>
-              <p className="mt-6 text-[17.5px] leading-[1.7] text-[#242F41]/85 max-w-[54ch]">
-                {HOME_CONTENT.intro}
-              </p>
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+        <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8 pt-10 pb-16 lg:pt-14 lg:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-between py-1">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#8A6D1D]">
+                  {siteIdentity.fullName}
+                </p>
+                <h1 className="mt-4 font-serif text-3xl sm:text-4xl lg:text-[3rem] font-semibold leading-[1.1] tracking-[-0.015em] text-[#0F1D30] [text-wrap:balance]">
+                  {siteIdentity.tagline}
+                </h1>
+                <p className="mt-5 text-[17px] leading-[1.68] text-[#242F41]/85 max-w-[52ch]">
+                  {HOME_CONTENT.intro}
+                </p>
+                <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                  <Link
+                    to={primaryCtaPath}
+                    className="inline-flex items-center gap-2.5 bg-[#0F1D30] hover:bg-[#192D47] text-white font-semibold text-[15px] px-6 py-3 min-h-[46px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
+                  >
+                    <span>{HOME_CONTENT.primaryCta.label}</span>
+                    <ArrowRight className="h-4 w-4 text-[#DEC084]" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to={HOME_CONTENT.secondaryCta.path}
+                    className="inline-flex items-center gap-2 bg-white border border-[#0F1D30]/25 hover:border-[#0F1D30] text-[#0F1D30] font-medium text-[15px] px-5 py-3 min-h-[46px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
+                  >
+                    <span>{HOME_CONTENT.secondaryCta.label}</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Quiet Institutional Independence & Governance Trust Line */}
+              <div className="mt-8 pt-5 border-t border-[#DCE1E7] flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <p className="text-[13.5px] leading-relaxed text-[#475569]">
+                  <strong className="font-semibold text-[#0F1D30]">
+                    Separate &amp; Purpose-Built
+                  </strong>{' '}
+                  — Independent from InQ Wealth Advisory.
+                </p>
                 <Link
-                  to={primaryCtaPath}
-                  className="inline-flex items-center gap-2 bg-[#8A6D1D] hover:bg-[#725916] text-white font-semibold text-[15px] px-5 py-3 min-h-[44px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
+                  to="/about"
+                  className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0F1D30] hover:text-[#8A6D1D] underline underline-offset-4 decoration-[#CBD5E1] hover:decoration-[#8A6D1D] transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>{HOME_CONTENT.primaryCta.label}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to={HOME_CONTENT.secondaryCta.path}
-                  className="inline-flex items-center gap-2 bg-white border border-[#0F1D30]/25 hover:border-[#0F1D30] text-[#0F1D30] font-medium text-[15px] px-5 py-3 min-h-[44px] rounded-[3px] transition-colors duration-150 whitespace-nowrap"
-                >
-                  <span>{HOME_CONTENT.secondaryCta.label}</span>
+                  <span>About InQ &amp; governance</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
-            {/* Right Institutional Dossier — Clean Quiet Architectural Surface */}
-            <aside className="lg:col-span-5 bg-[#F6F7F8] border border-[#DCE1E7] p-8 sm:p-9 flex flex-col justify-between">
-              <div>
-                <p className="text-xs font-medium tracking-[0.12em] uppercase text-[#64748B]">
-                  {HOME_CONTENT.heroPanelLabel}
-                </p>
-                <h2 className="mt-2.5 font-serif text-2xl font-semibold text-[#0F1D30] leading-snug">
-                  {HOME_CONTENT.heroPanelTitle}
-                </h2>
-                <p className="mt-3 text-[15px] text-[#242F41]/80 leading-relaxed">
-                  {HOME_CONTENT.heroPanelNote}
-                </p>
-                <ol className="mt-6 border-t border-[#DCE1E7] divide-y divide-[#DCE1E7]">
-                  {HOME_CONTENT.heroPanelHighlights.map((item, idx) => (
-                    <li key={item} className="py-3.5 flex items-baseline gap-3.5">
-                      <span className="text-xs font-mono tabular-nums text-[#8A6D1D] shrink-0">
-                        0{idx + 1}
-                      </span>
-                      <p className="text-[14.5px] text-[#0F1D30]/90 leading-snug">{item}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="mt-6 pt-5 border-t border-[#DCE1E7]">
-                <Link
-                  to="/about"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F1D30] hover:text-[#8A6D1D] underline underline-offset-4 transition-colors duration-150"
-                >
-                  <span>About InQ &amp; governance</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </aside>
+            {/* Right Editorial Visual & Live Upcoming Briefing Showcase */}
+            <div className="lg:col-span-5 flex flex-col">
+              <HomeHeroShowcase leadEvent={leadEvent} siteLocation={siteIdentity.location} />
+            </div>
           </div>
 
+          {/* Above-the-Fold Credibility & Scope Operational Strip */}
+          <dl className="mt-10 lg:mt-12 border border-[#DCE1E7] rounded-[3px] bg-white/95 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#DCE1E7]">
+            <div className="py-5 px-5 lg:pl-5 lg:pr-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#8A6D1D]">
+                Curriculum Scope
+              </dt>
+              <dd className="mt-1.5 font-serif text-[17px] font-semibold text-[#0F1D30] tabular-nums">
+                {TRAINING_CATEGORIES.length} Tracks · {programmes.length} Programmes
+              </dd>
+              <p className="mt-1 text-[13px] text-[#475569] leading-snug">
+                Categories A–E across leadership, finance &amp; governance
+              </p>
+            </div>
+
+            <div className="py-5 px-5 lg:px-6 sm:border-l lg:border-l-0 border-[#DCE1E7]">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#8A6D1D]">
+                Learning Delivery
+              </dt>
+              <dd className="mt-1.5 font-serif text-[17px] font-semibold text-[#0F1D30]">
+                Moodle &amp; Classroom
+              </dd>
+              <p className="mt-1 text-[13px] text-[#475569] leading-snug">
+                Structured online cohorts &amp; in-person workshops
+              </p>
+            </div>
+
+            <div className="py-5 px-5 lg:px-6 sm:border-t lg:border-t-0 border-[#DCE1E7]">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#8A6D1D]">
+                Research &amp; Advisory
+              </dt>
+              <dd className="mt-1.5 font-serif text-[17px] font-semibold text-[#0F1D30]">
+                Policy, Risk &amp; Impact
+              </dd>
+              <p className="mt-1 text-[13px] text-[#475569] leading-snug">
+                Governance audits, feasibility &amp; charitable fund stewardship
+              </p>
+            </div>
+
+            <div className="py-5 px-5 lg:pl-6 lg:pr-5 sm:border-t sm:border-l lg:border-t-0 lg:border-l-0 border-[#DCE1E7]">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#8A6D1D]">
+                Secretariat Base
+              </dt>
+              <dd className="mt-1.5 font-serif text-[17px] font-semibold text-[#0F1D30]">
+                {siteIdentity.location.split(',').slice(0, 2).join(',')}
+              </dd>
+              <p className="mt-1 text-[13px] text-[#475569] leading-snug">
+                Serving corporates, universities, agencies &amp; NGOs
+              </p>
+            </div>
+          </dl>
+
           {/* Founding Mandate — Editorial Monograph Pull-Quote (Hairline Rules, Zero Box) */}
-          <figure className="mt-16 py-9 border-y border-[#DCE1E7] grid grid-cols-1 md:grid-cols-12 gap-6 items-baseline">
+          <figure className="mt-14 py-8 border-b border-[#DCE1E7] grid grid-cols-1 md:grid-cols-12 gap-6 items-baseline">
             <figcaption className="md:col-span-3 text-xs font-medium uppercase tracking-[0.14em] text-[#8A6D1D]">
               {HOME_CONTENT.mandateLabel}
             </figcaption>
@@ -161,31 +204,10 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-white/15">
-            {HOME_CONTENT.audiences.map((aud, idx) => (
-              <div
-                key={aud.number}
-                className={`py-8 border-b border-white/12 ${
-                  idx % 3 !== 0 ? 'lg:border-l lg:border-white/12 lg:pl-8' : ''
-                } ${idx % 3 !== 2 ? 'lg:pr-8' : ''} ${
-                  idx % 2 === 1 ? 'sm:pl-7 sm:border-l sm:border-white/12 lg:pl-8' : 'sm:pr-7'
-                }`}
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-serif text-lg font-semibold text-white leading-snug">
-                    {aud.title}
-                  </h3>
-                  <span className="text-xs font-mono tabular-nums text-[#DEC084]/85 shrink-0">
-                    {aud.number}
-                  </span>
-                </div>
-                <p className="mt-3 text-[15px] leading-[1.65] text-white/75">{aud.detail}</p>
-              </div>
-            ))}
-          </div>
+          <SectorEcosystemExplorer />
 
           {/* Connected Learning & Institutional Channels — Clean Horizontal Directory Strip */}
-          <div className="mt-14 pt-8 border-t border-white/15">
+          <div className="mt-12">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#DEC084]">
                 Connected Learning &amp; Institutional Channels

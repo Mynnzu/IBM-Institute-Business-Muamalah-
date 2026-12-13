@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_DRAG_YAW_RAD,
+  MAX_INTERACTIVE_PITCH_RAD,
   PLATE_LAYER_SPECS,
   clampDragYaw,
   clampLabelToBox,
+  clampPitchTilt,
   computeActiveAxisSpan,
   computeCameraTarget,
   computePlateTargetY,
@@ -12,6 +14,8 @@ import {
   createOctagonVertices,
   findScrollCenteredCardIndex,
   resolvePlateTagPositions,
+  stepInertialRotation,
+  stepSpringScalar,
   stepTraceProgress,
 } from './starStackGeometry';
 
@@ -161,3 +165,42 @@ test('resolvePlateTagPositions separates compressed plate anchors without overla
   assert.ok(resolved[2].tagY - resolved[1].tagY >= 34);
   assert.ok(resolved[0].tagY >= 22 && resolved[2].tagY <= 285 - 22);
 });
+
+test('stepSpringScalar glides smoothly to target without diverging across varied frame rates', () => {
+  let state = { value: 0, velocity: 0 };
+  for (let i = 0; i < 120; i += 1) {
+    state = stepSpringScalar(state.value, state.velocity, 0.64, 130, 19, 1 / 60);
+  }
+  assert.ok(Math.abs(state.value - 0.64) < 0.002);
+  assert.ok(Math.abs(state.velocity) < 0.01);
+
+  // Zero delta returns unchanged state
+  const unchanged = stepSpringScalar(0.2, 0.5, 0.64, 130, 19, 0);
+  assert.equal(unchanged.value, 0.2);
+  assert.equal(unchanged.velocity, 0.5);
+});
+
+test('stepInertialRotation tracks drag velocity and smoothly coasts back to calm idle speed without snapping back', () => {
+  const dragged = stepInertialRotation(0.2, 0.28, true, 0.08, 0.28, 0.016);
+  assert.ok(dragged.yaw > 0.25);
+  assert.ok(dragged.angularVelocity > 0.5);
+
+  // After release, yaw continues forward with momentum rather than snapping backward
+  const coast1 = stepInertialRotation(dragged.yaw, dragged.angularVelocity, false, 0, 0.28, 0.016);
+  assert.ok(coast1.yaw > dragged.yaw);
+  assert.ok(coast1.angularVelocity < dragged.angularVelocity);
+
+  // After several seconds of coasting, velocity settles smoothly to idleSpeed
+  let state = coast1;
+  for (let i = 0; i < 180; i += 1) {
+    state = stepInertialRotation(state.yaw, state.angularVelocity, false, 0, 0.28, 1 / 60);
+  }
+  assert.ok(Math.abs(state.angularVelocity - 0.28) < 0.02);
+});
+
+test('clampPitchTilt constrains interactive pitch within comfortable viewing range', () => {
+  assert.equal(clampPitchTilt(0), 0);
+  assert.equal(clampPitchTilt(1.0), MAX_INTERACTIVE_PITCH_RAD);
+  assert.equal(clampPitchTilt(-1.0), -MAX_INTERACTIVE_PITCH_RAD);
+});
+

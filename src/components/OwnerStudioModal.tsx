@@ -2,11 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CloudUpload,
   Download,
-  Lock,
   LogOut,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -27,6 +25,7 @@ import {
 } from '../data/instituteData';
 import { useAuth } from '../lib/authContext';
 import { useContentStore } from '../lib/contentStore';
+import { AdminPortalLoginView } from './AdminPortalLoginView';
 import { OwnerEnquiriesTab } from './OwnerEnquiriesTab';
 import { OwnerHandoverTab } from './OwnerHandoverTab';
 import { OwnerNewsletterTab } from './OwnerNewsletterTab';
@@ -85,6 +84,7 @@ export function OwnerStudioModal() {
     authError,
     signInWithGoogle,
     signOutUser,
+    clearAuthError,
   } = useAuth();
   const {
     siteIdentity,
@@ -170,6 +170,23 @@ export function OwnerStudioModal() {
     event.target.value = '';
   };
 
+  if (!authReady || !adminChecked || !user || !isAdmin) {
+    return (
+      <AdminPortalLoginView
+        authReady={authReady}
+        adminChecked={adminChecked}
+        userEmail={user?.email ?? null}
+        authBusy={authBusy}
+        authError={authError}
+        siteLocation={siteIdentity.location}
+        onSignIn={() => void signInWithGoogle()}
+        onSignOut={() => void signOutUser()}
+        onClearError={clearAuthError}
+        onClose={closeStudio}
+      />
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -189,17 +206,15 @@ export function OwnerStudioModal() {
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            {user && (
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-[4px] border border-white/25 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
-              >
-                <LogOut className="h-3.5 w-3.5 text-[#DEC084]" aria-hidden="true" />
-                <span>Sign out</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              disabled={authBusy}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-[4px] border border-white/25 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+            >
+              <LogOut className="h-3.5 w-3.5 text-[#DEC084]" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
             <button
               type="button"
               onClick={closeStudio}
@@ -211,76 +226,8 @@ export function OwnerStudioModal() {
           </div>
         </div>
 
-        {/* Admin Auth Gate */}
-        {!authReady || !adminChecked ? (
-          <div className="p-10 text-center text-sm text-[#242F41]/75">
-            Verifying administrator session...
-          </div>
-        ) : !user || !isAdmin ? (
-          <div className="p-8 sm:p-10 flex-1 overflow-y-auto">
-            <div className="max-w-lg mx-auto border border-[#CBD5E1] bg-[#F8FAFC] rounded-[4px] p-6 sm:p-8 space-y-5">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#0B2545] text-[#DEC084]">
-                <Lock className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8A6D1D]">
-                  Authorised Administrator Access
-                </p>
-                <h3 className="mt-1 font-serif text-2xl font-semibold text-[#0B2545]">
-                  {user ? 'Administrator Permission Required' : 'Sign in to InQ Admin Portal'}
-                </h3>
-                <p className="mt-2.5 text-[15px] text-[#242F41]/85 leading-relaxed">
-                  {user
-                    ? `You are signed in as ${user.email}, which is not listed as an authorised InQ website administrator. Please sign out and sign in with the primary owner account.`
-                    : 'Sign in with an authorised Google administrator account to publish programmes, events, publications, site identity settings, and review institutional enquiries.'}
-                </p>
-              </div>
-
-              {authError && (
-                <div
-                  role="alert"
-                  className="border border-[#991B1B]/40 bg-[#FEF2F2] text-[#991B1B] rounded-[4px] px-4 py-3 text-sm"
-                >
-                  {authError}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {!user ? (
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={() => void signInWithGoogle()}
-                    className="inline-flex items-center gap-2 bg-[#8A6D1D] hover:bg-[#725916] disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 min-h-[44px] rounded-[4px] transition-colors"
-                  >
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    <span>{authBusy ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={() => void signOutUser()}
-                    className="inline-flex items-center gap-2 bg-[#0B2545] hover:bg-[#182230] text-white text-sm font-semibold px-5 py-2.5 min-h-[44px] rounded-[4px] transition-colors"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    <span>Sign out and switch account</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={closeStudio}
-                  className="border border-[#CBD5E1] bg-white hover:border-[#242F41] text-[#242F41] text-sm font-medium px-4 py-2.5 min-h-[44px] rounded-[4px]"
-                >
-                  Return to website
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Sub-toolbar: Tabs + Cloud Sync / Export / Import / Reset */}
-            <div className="px-6 py-3 border-b border-[#CBD5E1] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
+        {/* Sub-toolbar: Tabs + Cloud Sync / Export / Import / Reset */}
+        <div className="px-6 py-3 border-b border-[#CBD5E1] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="tablist"
@@ -1282,8 +1229,6 @@ export function OwnerStudioModal() {
                 Done editing
               </button>
             </div>
-          </>
-        )}
       </div>
     </div>
   );

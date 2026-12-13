@@ -296,6 +296,92 @@ export function clampDragYaw(radians: number): number {
   return Math.max(-MAX_DRAG_YAW_RAD, Math.min(MAX_DRAG_YAW_RAD, radians));
 }
 
+export const MAX_INTERACTIVE_PITCH_RAD = 0.22; // ~12.6 degrees subtle tilt
+
+export function clampPitchTilt(radians: number): number {
+  return Math.max(-MAX_INTERACTIVE_PITCH_RAD, Math.min(MAX_INTERACTIVE_PITCH_RAD, radians));
+}
+
+export interface SpringState {
+  value: number;
+  velocity: number;
+}
+
+/**
+ * Semi-implicit Euler second-order spring step with sub-stepping for stability.
+ * Gives vertical plate lifts and camera transitions organic physical weight without jitter.
+ */
+export function stepSpringScalar(
+  current: number,
+  velocity: number,
+  target: number,
+  stiffness: number,
+  damping: number,
+  deltaSec: number
+): SpringState {
+  const clampedDt = Math.min(Math.max(deltaSec, 0), 0.05);
+  if (clampedDt === 0) {
+    return { value: current, velocity };
+  }
+  const steps = clampedDt > 0.02 ? 2 : 1;
+  const dt = clampedDt / steps;
+  let val = current;
+  let vel = velocity;
+  for (let i = 0; i < steps; i += 1) {
+    const accel = (target - val) * stiffness - vel * damping;
+    vel += accel * dt;
+    val += vel * dt;
+  }
+  if (Math.abs(target - val) < 0.0002 && Math.abs(vel) < 0.0004) {
+    return { value: target, velocity: 0 };
+  }
+  return { value: val, velocity: vel };
+}
+
+export interface InertialRotationState {
+  yaw: number;
+  angularVelocity: number;
+}
+
+/**
+ * Smooth 360-degree sculptural rotation with tactile drag inertia:
+ * - While dragging, smoothly follows pointer delta and estimates angular velocity.
+ * - On release, coasts smoothly with exponential damping back toward the calm idle rotation speed.
+ */
+export function stepInertialRotation(
+  currentYaw: number,
+  currentVelocity: number,
+  isDragging: boolean,
+  pendingDragDeltaRad: number,
+  idleSpeedRadPerSec: number,
+  deltaSec: number
+): InertialRotationState {
+  const dt = Math.min(Math.max(deltaSec, 0.001), 0.05);
+  const TAU = Math.PI * 2;
+  const wrapYaw = (angle: number) => {
+    const wrapped = angle % TAU;
+    return wrapped < 0 ? wrapped + TAU : wrapped;
+  };
+
+  if (isDragging) {
+    const instantVel = Math.max(-6.5, Math.min(6.5, pendingDragDeltaRad / dt));
+    const blend = 1 - Math.exp(-16 * dt);
+    const nextVel = currentVelocity + (instantVel - currentVelocity) * blend;
+    return {
+      yaw: wrapYaw(currentYaw + pendingDragDeltaRad),
+      angularVelocity: nextVel,
+    };
+  }
+
+  // Smoothly decay post-drag momentum into steady sculptural idle speed
+  const coastBlend = 1 - Math.exp(-3.2 * dt);
+  const nextVel = currentVelocity + (idleSpeedRadPerSec - currentVelocity) * coastBlend;
+  return {
+    yaw: wrapYaw(currentYaw + nextVel * dt),
+    angularVelocity: nextVel,
+  };
+}
+
 export function clampLabelToBox(
   xPx: number,
   yPx: number,
